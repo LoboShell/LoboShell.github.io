@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 1: Red Segmentada con OPNsense | LoboShell</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#0b0912',
+            mantle: '#120e1c',
+            panel: '#171225',
+            border: '#2e2344',
+            textmain: '#d7d0ea',
+            textmuted: '#9b8fb8',
+            accent: '#8a4fff',
+            accent2: '#6d28d9',
+            purpleDeep: '#4b2a8a',
+            redteam: '#d94a4a',
+            blueteam: '#4a6fd9',
+            green: '#7fbf8f',
+            yellow: '#d8c27a',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #0b0912; overflow-x: hidden; }
+
+    .aurora {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 55% 40% at 15% 10%, rgba(138,79,255,0.18), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 85% 15%, rgba(217,74,74,0.07), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(74,111,217,0.08), transparent 60%);
+      filter: blur(28px);
+      animation: auroraShift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-1.5%, 1.5%) scale(1.04); }
+      100% { transform: translate(1.5%, -1.5%) scale(1); }
+    }
+
+    #progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a);
+      z-index: 100;
+    }
+
+    .report-section {
+      border-top: 1px solid rgba(46, 35, 68, 0.8);
+      padding-top: 2.25rem;
+      margin-top: 2.25rem;
+    }
+    .report-section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .cmd-block {
+      background: rgba(8, 6, 14, 0.94);
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      border-radius: .65rem;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .cmd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .45rem .85rem;
+      background: rgba(23, 18, 37, 0.92);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .cmd-body {
+      padding: .9rem 1rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      line-height: 1.6;
+      color: #d7d0ea;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .c-cmd    { color: #c2a8ff; font-weight: 600; }
+    .c-flag   { color: #d94a4a; }
+    .c-str    { color: #7fbf8f; }
+    .c-comment{ color: #6f6590; font-style: italic; }
+    .c-path   { color: #4a6fd9; }
+    .c-prompt { color: #f38ba8; font-weight: 700; }
+    .c-out    { color: #9b8fb8; }
+
+    .evidence {
+      background: rgba(17, 12, 28, 0.88);
+      border-left: 3px solid #4a6fd9;
+      padding: .85rem 1rem;
+      border-radius: 0 .5rem .5rem 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .78rem;
+      color: #b9c8f2;
+      white-space: pre-wrap;
+      margin: 1rem 0;
+    }
+    .evidence.success { border-left-color: #7fbf8f; color: #bfe3c8; background: rgba(20, 35, 24, 0.65); }
+    .evidence.warning { border-left-color: #d8c27a; color: #e6d9a6; background: rgba(35, 30, 18, 0.65); }
+    .evidence.danger  { border-left-color: #d94a4a; color: #f0b3b3; background: rgba(40, 18, 22, 0.65); }
+
+    .callout {
+      border-radius: .75rem;
+      padding: .9rem 1.1rem;
+      border: 1px solid;
+      border-left-width: 4px;
+      font-size: .85rem;
+      line-height: 1.55;
+      margin: 1.15rem 0;
+      background: rgba(18, 14, 28, 0.7);
+    }
+    .callout-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: .3rem;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .callout-info     { border-color: rgba(74,111,217,0.55);  color: #b9c8f2; }
+    .callout-info .callout-title     { color: #6aa8ff; }
+    .callout-warning  { border-color: rgba(216,194,122,0.55); color: #e6d9a6; }
+    .callout-warning .callout-title  { color: #f0d878; }
+    .callout-success  { border-color: rgba(127,191,143,0.55); color: #bfe3c8; }
+    .callout-success .callout-title  { color: #8fd6a0; }
+    .callout-danger   { border-color: rgba(217,74,74,0.55);   color: #f0b3b3; }
+    .callout-danger .callout-title   { color: #ff6b6b; }
+    .callout-critical {
+      border-color: rgba(255, 60, 100, 0.75);
+      color: #ffd0da;
+      background: rgba(45, 12, 24, 0.75);
+    }
+    .callout-critical .callout-title { color: #ff4d7d; }
+    .callout-note     { border-color: rgba(138,79,255,0.55);  color: #d7c8ff; }
+    .callout-note .callout-title     { color: #b59cff; }
+
+    .tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      padding: .12rem .5rem;
+      border-radius: .25rem;
+      border: 1px solid rgba(138,79,255,0.35);
+      background: rgba(46,35,68,0.7);
+      color: #c2a8ff;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .tag.red    { border-color: rgba(217,74,74,0.45); color: #ff8a8a; background: rgba(45,18,22,0.7); }
+    .tag.blue   { border-color: rgba(74,111,217,0.45); color: #8ab4ff; background: rgba(18,25,45,0.7); }
+    .tag.green  { border-color: rgba(127,191,143,0.45); color: #9fe0b0; background: rgba(18,35,24,0.7); }
+    .tag.yellow { border-color: rgba(216,194,122,0.45); color: #f0d878; background: rgba(38,32,16,0.7); }
+
+    p code, li code, td code {
+      background: rgba(46,35,68,0.6);
+      padding: .1rem .35rem;
+      border-radius: .25rem;
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .82em;
+    }
+
+    .img-window {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      background: rgba(12, 9, 20, 0.9);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      margin: 1.25rem 0;
+    }
+    .img-window-bar {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .45rem .75rem;
+      background: rgba(23, 18, 37, 0.95);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; }
+    .dot.r { background: #d94a4a; }
+    .dot.y { background: #d8c27a; }
+    .dot.g { background: #7fbf8f; }
+
+    .img-frame {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      transition: border-color .25s ease, box-shadow .25s ease;
+      background: rgba(12, 9, 20, 0.8);
+    }
+    .img-frame:hover {
+      border-color: #8a4fff;
+      box-shadow: 0 0 22px rgba(138,79,255,0.22);
+    }
+    .img-caption {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      color: #9b8fb8;
+      margin-top: .45rem;
+      text-align: center;
+    }
+
+    .zoom-img { transition: transform .45s ease; }
+    .img-frame:hover .zoom-img { transform: scale(1.05); }
+
+    .tech-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+    .tech-table th, .tech-table td {
+      padding: .6rem .75rem;
+      border-bottom: 1px solid rgba(46,35,68,0.7);
+      text-align: left;
+    }
+    .tech-table th {
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      text-transform: uppercase;
+      background: rgba(46,35,68,0.35);
+    }
+    .tech-table tr:hover td { background: rgba(138,79,255,0.06); }
+
+    ::selection { background: #8a4fff; color: #0b0912; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #120e1c; }
+    ::-webkit-scrollbar-thumb { background: #2e2344; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a4fff; }
+  </style>
+</head>
+
+<body class="text-textmain font-sans">
+
+  <div id="progress"></div>
+  <div class="aurora"></div>
+
+  <!-- Barra superior -->
+  <header class="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-base/60 border-b border-border/50">
+    <div class="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between text-xs font-mono text-textmuted">
+      <a href="../index.html" class="flex items-center gap-2 group">
+        <img src="../img/loboshell-logo.jpg" alt="LoboShell"
+             class="h-6 w-auto object-contain transition group-hover:drop-shadow-[0_0_8px_rgba(138,79,255,0.8)]" />
+        <span class="text-accent font-semibold group-hover:text-textmain transition">LoboShell</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="../index.html#labs" class="hover:text-accent transition">← Labs</a>
+        <span class="text-border hidden sm:inline">|</span>
+        <div id="clock" class="text-textmain tracking-wider">00:00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-24 pb-24">
+
+    <!-- CABECERA DEL INFORME -->
+    <div class="mb-10">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="tag">Lab</span>
+        <span class="tag blue">VMware</span>
+        <span class="tag yellow">Linux</span>
+        <span class="tag blue">Windows</span>
+      </div>
+
+      <p class="font-mono text-redteam text-xs mb-1">$ ./writeup --lab lab1-segmentacion</p>
+      <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-textmain">Lab 1: Construcción de Red Segmentada con OPNsense</h1>
+
+      <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-textmuted">
+        <span>Fecha: <span class="text-textmain">21/09/2026</span></span>
+        <span>Plataforma: <span class="text-textmain">Laboratorio propio</span></span>
+        <span>Herramientas: <span class="text-textmain">OPNsense · Kali · Ubuntu · VMware</span></span>
+      </div>
+
+      <p class="mt-4 text-textmuted text-sm leading-relaxed max-w-2xl">
+        Diseñar, configurar e implementar una topología de red segmentada y segura para prácticas de ciberseguridad, aislando el tráfico de laboratorio de la red personal del host. Se configuró OPNsense como firewall principal con tres interfaces: WAN, LAN VMs y Admin.
+      </p>
+    </div>
+
+    <!-- CUERPO DEL INFORME -->
+    <article class="space-y-2">
+
+      <!-- 01 OBJETIVO -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">01 // Objetivo</h2>
+        <p class="text-textmuted text-sm leading-relaxed">
+          Construir un entorno de laboratorio aislado y segmentado que permita realizar prácticas de ciberseguridad sin comprometer la red personal. Se utilizará <strong class="text-textmain">OPNsense</strong> como firewall/router principal y se dividirá la red en tres segmentos: <code>WAN</code>, <code>LAN VMs</code> y <code>Admin</code>.
+        </p>
+
+        <figure class="mt-6">
+          <a href="/img/writeups/lab1-segmentacion/topologia.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/topologia.png"
+                   alt="Topología"
+                   class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Topología final</figcaption>
+        </figure>
+      </section>
+
+      <!-- 02 REQUISITOS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">02 // Requisitos</h2>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+          <li>VMware Workstation Pro.</li>
+          <li><a href="https://opnsense.org/download/" class="text-accent underline hover:text-textmain">OPNsense-26.7-dvd-amd64.iso</a></li>
+          <li><a href="https://www.kali.org/get-kali/#kali-installer-images/" class="text-accent underline hover:text-textmain">kali-linux-2026.2-installer-amd64.iso</a></li>
+          <li><a href="https://ubuntu.com/download/server/thank-you?version=26.04.1&architecture=amd64&lts=true" class="text-accent underline hover:text-textmain">ubuntu-26.04.1-live-server-amd64.iso</a></li>
+        </ul>
+
+        <div class="overflow-x-auto mt-6 rounded-xl border border-border">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th>Máquinas</th>
+                <th>RAM</th>
+                <th>Procesadores</th>
+                <th>HDD</th>
+                <th>Adapter 1</th>
+                <th>Adapter 2</th>
+                <th>Adapter 3</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>OPNsense (VM)</td>
+                <td>1 GB</td>
+                <td>2</td>
+                <td>20 GB</td>
+                <td>NAT</td>
+                <td>LAN Segment (LAN VMs)</td>
+                <td>Host-Only</td>
+              </tr>
+              <tr>
+                <td>Kali Linux (VM)</td>
+                <td>4 GB</td>
+                <td>4</td>
+                <td>40 GB</td>
+                <td>LAN Segment (LAN VMs)</td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Ubuntu Server (VM)</td>
+                <td>1 GB</td>
+                <td>4</td>
+                <td>20 GB</td>
+                <td>LAN Segment (LAN VMs)</td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>Windows 11 (Host)</td>
+                <td>7 GB</td>
+                <td>6</td>
+                <td>40 GB</td>
+                <td>Host-Only (VMnet1)</td>
+                <td></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 03 CONFIGURACIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">03 // Configuraciones</h2>
+
+        <h3 class="text-textmain font-semibold text-sm mb-2">OPNsense</h3>
+        <p class="text-textmuted text-sm mb-3">
+          Haremos la instalación del sistema operativo OPNsense; el usuario para hacerlo es <code>installer</code> y la contraseña es <code>opnsense</code>.
+        </p>
+        <p class="text-textmuted text-sm mb-3">
+          Una vez hecha la instalación, veremos que en el menú inicial nos creará unas configuraciones por defecto en LAN y WAN.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/3.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/3.png" alt="Menú inicial OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Menú inicial OPNsense</figcaption>
+        </figure>
+
+        <h4 class="text-textmain font-semibold text-sm mt-6 mb-2">Asignación de interfaces</h4>
+        <p class="text-textmuted text-sm mb-3">
+          Para iniciar con la configuración de las interfaces, primero debemos asignar las interfaces de red desde el firewall, para lo cual elegiremos la opción 1.
+        </p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ Opciones establecidas</div>
+          <ul class="list-disc list-inside text-textmuted text-xs space-y-1">
+            <li>Do you want to configure LAGGs now? [y/n]: <strong>n</strong></li>
+            <li>Do you want to configure VLANs now [y/n]: <strong>n</strong></li>
+            <li>Enter the WAN interface name or 'a' for auto-detection: <strong>em0</strong></li>
+            <li>Enter the LAN interface name or 'a' for auto-detection: <strong>em1</strong></li>
+            <li>Enter the Optional 1 interface name or 'a' for auto-detection: <strong>em2</strong></li>
+            <li>Enter the Optional 2 interface name or 'a' for auto-detection: <strong>[ENTER]</strong></li>
+          </ul>
+        </div>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/4.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/4.png" alt="Asignación de interfaces de red (1/3)" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Asignación de interfaces de red (1/3)</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Después, nos listará las interfaces de red y sus asignaciones; si estamos de acuerdo escribimos <strong>y</strong>.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/5.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/5.png" alt="Asignación de interfaces de red (2/3)" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Asignación de interfaces de red (2/3)</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Nos llevará al menú inicial y veremos que las interfaces de red han sido creadas.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/6.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/6.png" alt="Asignación de interfaces de red (3/3)" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Asignación de interfaces de red (3/3)</figcaption>
+        </figure>
+
+        <h4 class="text-textmain font-semibold text-sm mt-6 mb-2">Estableciendo direcciones IP</h4>
+
+        <div class="callout callout-note">
+          <div class="callout-title">📝 LAN (em1)</div>
+          <p class="text-textmuted text-xs mb-2">Una vez en el menú inicial, elegiremos la opción 2 y procederemos a configurar la interfaz LAN:</p>
+          <ul class="list-disc list-inside text-textmuted text-xs space-y-1">
+            <li>Configure IPv4 address LAN interface via DHCP?: <strong>n</strong></li>
+            <li>Enter the new LAN IPv4 address: <strong>172.16.1.1</strong></li>
+            <li>Enter the new LAN IPv4 subnet bit count: <strong>24</strong></li>
+            <li>For a LAN, press "ENTER" for none: <strong>[ENTER]</strong></li>
+            <li>Configure IPv6 address LAN interface via WAN tracking?: <strong>n</strong></li>
+            <li>Configure IPv6 address LAN interface via DHCP6?: <strong>n</strong></li>
+            <li>Enter the new LAN IPv6 address: <strong>[ENTER]</strong></li>
+            <li>Do you want to enable the DHCP server on LAN?: <strong>n</strong></li>
+            <li>Do you want to change the web GUI protocol from HTTPS to HTTP?: <strong>n</strong></li>
+            <li>Do you want to generate a new self-signed web GUI certificate?: <strong>n</strong></li>
+            <li>Restore web GUI access defaults?: <strong>n</strong></li>
+          </ul>
+        </div>
+
+        <div class="callout callout-note">
+          <div class="callout-title">📝 OPT1 (em2)</div>
+          <p class="text-textmuted text-xs mb-2">Una vez en el menú inicial, elegiremos la opción 2 y procederemos a configurar la interfaz OPT1:</p>
+          <ul class="list-disc list-inside text-textmuted text-xs space-y-1">
+            <li>Configure IPv4 address OPT1 interface via DHCP?: <strong>n</strong></li>
+            <li>Enter the new OPT1 IPv4 address: <strong>10.10.10.1</strong></li>
+            <li>Enter the new OPT1 IPv4 subnet bit count: <strong>24</strong></li>
+            <li>For a LAN, press "ENTER" for none: <strong>[ENTER]</strong></li>
+            <li>Configure IPv6 address OPT1 interface via WAN tracking?: <strong>n</strong></li>
+            <li>Configure IPv6 address OPT1 interface via DHCP6?: <strong>n</strong></li>
+            <li>Enter the new OPT1 IPv6 address: <strong>[ENTER]</strong></li>
+            <li>Do you want to enable the DHCP server on OPT1?: <strong>n</strong></li>
+            <li>Do you want to change the web GUI protocol from HTTPS to HTTP?: <strong>n</strong></li>
+            <li>Do you want to generate a new self-signed web GUI certificate?: <strong>n</strong></li>
+            <li>Restore web GUI access defaults?: <strong>n</strong></li>
+          </ul>
+        </div>
+
+        <p class="text-textmuted text-sm my-3">
+          De tal manera que debe quedar nuestro menú principal de la siguiente forma:
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/13.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/13.png" alt="Estableciendo direcciones IP" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Estableciendo direcciones IP</figcaption>
+        </figure>
+
+        <h3 class="text-textmain font-semibold text-sm mt-8 mb-2">Kali Linux</h3>
+        <h4 class="text-textmain font-semibold text-sm mb-2">Estableciendo dirección IPv4</h4>
+        <p class="text-textmuted text-sm mb-3">
+          Antes de establecer la dirección IP, validaremos las interfaces de red y sus propiedades. También, como prueba de no conexión, haremos ping a la dirección IP del segmento de red al que deberíamos estar conectados.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/14.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/14.png" alt="Revisando propiedades de interfaces de red Kali" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Revisando propiedades de interfaces de red Kali</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          A continuación, haremos múltiples pasos con el apoyo de un script que hice en bash. El cual nos podrá ayudar en el futuro si deseamos cambiar solo la dirección IP.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/15.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/15.png" alt="Script en bash: setIp.sh" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Script en bash: setIp.sh</figcaption>
+        </figure>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ Info</div>
+          Recuerda asignar permisos de ejecución al script antes de continuar.
+        </div>
+
+        <p class="text-textmuted text-sm my-3">
+          Una vez creado el script, procederemos a ejecutarlo y realizar las pruebas de conexión.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/16.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/16.png" alt="Pruebas de conexión: Kali-OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Pruebas de conexión: Kali-OPNsense</figcaption>
+        </figure>
+
+        <h3 class="text-textmain font-semibold text-sm mt-8 mb-2">Ubuntu Server</h3>
+        <h4 class="text-textmain font-semibold text-sm mb-2">Estableciendo dirección IPv4</h4>
+        <p class="text-textmuted text-sm mb-3">
+          Antes de establecer la dirección IP, validaremos las interfaces de red y sus propiedades. También, como prueba de no conexión, haremos ping a la dirección IP del segmento de red al que deberíamos estar conectados.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/29.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/29.png" alt="Revisando propiedades de interfaces de red Ubuntu Server" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Revisando propiedades de interfaces de red Ubuntu Server</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Una vez validadas las propiedades de la interfaz de red, procederemos a establecer la dirección IPv4 estática; esto lo haremos navegando y abriendo con permisos de superusuario el archivo <code>/etc/netplan/00-installer-config.yaml</code>.
+        </p>
+        <p class="text-textmuted text-sm mb-3">
+          Una vez dentro del archivo de configuración, procederemos a establecerlo como se muestra en la imagen.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/30.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/30.png" alt="Estableciendo dirección de red IPv4 en Ubuntu Server" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Estableciendo dirección de red IPv4 en Ubuntu Server</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Una vez realizados los cambios, procedemos a aplicarlos y listamos nuevamente las propiedades de la interfaz y hacemos ping al Firewall para validar la conexión.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/31.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/31.png" alt="Validando conexión entre Ubuntu Server y OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Validando conexión entre Ubuntu Server y OPNsense</figcaption>
+        </figure>
+
+        <h3 class="text-textmain font-semibold text-sm mt-8 mb-2">Windows</h3>
+        <h4 class="text-textmain font-semibold text-sm mb-2">Estableciendo dirección IPv4</h4>
+        <p class="text-textmuted text-sm mb-3">
+          Para establecer la dirección IPv4 en la máquina Windows, realizaremos los siguientes pasos:
+        </p>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Ir a: Ver conexiones de red</li>
+          <li>Seleccionar: VMware Network Adapter VMnet 1</li>
+          <li>Establecer dirección IPv4</li>
+        </ul>
+
+        <div class="grid sm:grid-cols-3 gap-4 mt-4">
+          <a href="/img/writeups/lab1-segmentacion/32.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/32.png" alt="Captura 1" class="w-full h-36 object-cover zoom-img" />
+            </div>
+          </a>
+          <a href="/img/writeups/lab1-segmentacion/33.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/33.png" alt="Captura 2" class="w-full h-36 object-cover zoom-img" />
+            </div>
+          </a>
+          <a href="/img/writeups/lab1-segmentacion/34.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/34.png" alt="Captura 3" class="w-full h-36 object-cover zoom-img" />
+            </div>
+          </a>
+        </div>
+
+        <p class="text-textmuted text-sm my-3">
+          En este momento no tenemos acceso desde Windows hacia OPNsense. Para ello primero debemos crear una regla que permita la conexión desde una red diferente a la LAN; es por ello que esa regla la crearemos desde la máquina Kali.
+        </p>
+
+        <p class="text-textmuted text-sm mb-3">
+          Hasta este punto hemos terminado el establecimiento de las direcciones IPv4 en las diferentes máquinas que conforman nuestro laboratorio.
+        </p>
+      </section>
+
+      <!-- 04 REGLAS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">04 // Creación de reglas del Firewall</h2>
+
+        <h3 class="text-textmain font-semibold text-sm mb-2">Kali Linux</h3>
+        <p class="text-textmuted text-sm mb-3">
+          Desde Kali Linux abrimos Firefox y nos conectamos a OPNsense mediante la dirección IPv4: <strong class="text-textmain">https://172.16.1.1</strong>.
+        </p>
+        <p class="text-textmuted text-sm mb-3">
+          A continuación realizaremos las siguientes operaciones para la primera regla de conexión entre Windows y OPNsense:
+        </p>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Ir a: Firewall / Rules / +</li>
+          <li>Description: <strong>Allow administration from the OPT1</strong></li>
+          <li>Interface: OPT1</li>
+          <li>Action: Pass</li>
+          <li>Direction: In</li>
+          <li>Version: IPv4</li>
+          <li>Protocol: any</li>
+          <li>Source: OPT1 Network</li>
+          <li>Destination: This Firewall</li>
+          <li>Guardamos los cambios</li>
+          <li>Aplicamos los cambios</li>
+        </ul>
+
+        <p class="text-textmuted text-sm my-3">
+          Desde la máquina Windows ya deberíamos poder alcanzar mediante ping a la dirección IPv4 <strong>10.10.10.1</strong>.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/35.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/35.png" alt="Validando conexión entre Windows y OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Validando conexión entre Windows y OPNsense</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Abrimos Firefox desde nuestra máquina Windows para validar la conexión mediante <strong>HTTPS</strong>.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/36.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/36.png" alt="Validando conexión HTTPS entre Windows y OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Validando conexión HTTPS entre Windows y OPNsense</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Antes de continuar con la creación de las demás reglas, vamos a establecer en primera instancia un grupo de <strong>alias</strong>, donde tendremos agregados los puertos de administración como <strong>22, 80, 443, 2222, 8080, 44343</strong>.
+        </p>
+        <p class="text-textmuted text-sm mb-3">
+          De igual manera vamos a deshabilitar una regla generada automáticamente llamada anti-lockout, la cual nos supondrá un obstáculo en este momento, ya que nosotros solo queremos que la administración sea solo por la interfaz OPT1 y no por LAN.
+        </p>
+
+        <h4 class="text-textmain font-semibold text-sm mt-6 mb-2">Creación de Aliases</h4>
+        <p class="text-textmuted text-sm mb-3">Para crear el alias haremos lo siguiente:</p>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Ir a: <strong>Firewall / Aliases</strong></li>
+          <li>Agregaremos con el símbolo de <strong>+</strong></li>
+          <li>Name: <strong>admin_ports</strong></li>
+          <li>Type: <strong>Ports</strong></li>
+          <li>Content: <strong>22, 80, 443, 2222, 8080, 44343</strong></li>
+          <li>Description: <strong>Puertos de gestión</strong></li>
+        </ul>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/37.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/37.png" alt="Creación de aliases en OPNsense" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Creación de aliases en OPNsense</figcaption>
+        </figure>
+
+        <h4 class="text-textmain font-semibold text-sm mt-6 mb-2">Deshabilitar anti-lockout</h4>
+        <p class="text-textmuted text-sm mb-3">Para deshabilitar las reglas de administración anti-lockout, haremos lo siguiente:</p>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Ir a: <strong>Firewall / Advanced</strong></li>
+          <li>Disable anti-lockout: <strong>✅ Disable administration anti-lockout rule</strong></li>
+        </ul>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/38.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/38.png" alt="Deshabilitar anti-lockout" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Deshabilitar anti-lockout</figcaption>
+        </figure>
+
+        <h4 class="text-textmain font-semibold text-sm mt-6 mb-2">Orden de reglas</h4>
+        <p class="text-textmuted text-sm mb-3">
+          La tabla siguiente será el orden y las propiedades que definiremos en las reglas del Firewall para cumplir con los objetivos propuestos en nuestro laboratorio.
+        </p>
+
+        <div class="overflow-x-auto rounded-xl border border-border">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Check</th>
+                <th>Quick</th>
+                <th>Action</th>
+                <th>Interface</th>
+                <th>Version</th>
+                <th>Protocol</th>
+                <th>Source</th>
+                <th>Port</th>
+                <th>Destination</th>
+                <th>Port</th>
+                <th>Gateway</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td><td>❌</td><td>✅</td><td>Block</td><td>LAN</td><td>IPv4</td><td>TCP/UDP</td><td>LAN Network</td><td>*</td><td>This Firewall</td><td>admin_ports</td><td>*</td><td>Block administration from the LAN</td>
+              </tr>
+              <tr>
+                <td>2</td><td>✅</td><td>✅</td><td>Pass</td><td>OPT1</td><td>IPv4</td><td>*</td><td>OPT1 Network</td><td>*</td><td>This Firewall</td><td>*</td><td>*</td><td>Allow administration from the OPT1</td>
+              </tr>
+              <tr>
+                <td>3</td><td>❌</td><td>✅</td><td>Block</td><td>LAN</td><td>IPv4</td><td>*</td><td>LAN Network</td><td>*</td><td>WAN Network</td><td>*</td><td>*</td><td>Block LAN from directly access to WAN</td>
+              </tr>
+              <tr>
+                <td>4</td><td>✅</td><td>✅</td><td>Pass</td><td>LAN</td><td>IPv4</td><td>*</td><td>LAN Network</td><td>*</td><td>!OPT1 Network</td><td>*</td><td>*</td><td>Allow Out from LAN to !OPT1</td>
+              </tr>
+              <tr>
+                <td>5</td><td>✅</td><td>✅</td><td>Pass</td><td>LAN</td><td>IPv6</td><td>*</td><td>LAN Network</td><td>*</td><td>*</td><td>*</td><td>*</td><td>Default Allow LAN IPv6 to any rule</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="text-textmuted text-sm my-3">
+          La regla 4 y 5 fueron generadas automáticamente por OPNsense. Solo editamos la regla número 4 para permitir la salida por todas las interfaces de red menos por la red OPT1.
+        </p>
+      </section>
+
+      <!-- 05 VERIFICACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">05 // Verificación</h2>
+
+        <p class="text-textmuted text-sm mb-3">
+          Validamos con la máquina Windows que tengamos conexión con el Firewall de OPNsense.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/39.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/39.png" alt="Validamos la conexión desde Windows" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Validamos la conexión desde Windows</figcaption>
+        </figure>
+
+        <p class="text-textmuted text-sm my-3">
+          Validamos con la máquina Kali que no tengamos conexión <code>administrativa (ssh, https)</code> con el Firewall de OPNsense ni con las demás interfaces de red, solo con el servidor Ubuntu.
+        </p>
+
+        <figure class="mt-4">
+          <a href="/img/writeups/lab1-segmentacion/40.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/lab1-segmentacion/40.png" alt="Validamos la conexión desde Kali" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Validamos la conexión desde Kali</figcaption>
+        </figure>
+      </section>
+
+      <!-- 06 CONCLUSIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">06 // Conclusión</h2>
+
+        <p class="text-textmuted text-sm mb-3">
+          El laboratorio quedó completamente aislado y funcional. Ahora puedo realizar pruebas de pentesting, escaneos agresivos y análisis de tráfico sin afectar la red doméstica. En futuras iteraciones planeo agregar:
+        </p>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Snort/Suricata en OPNsense para IDS/IPS</li>
+          <li>Segmentación adicional para un DC (Active Directory)</li>
+          <li>Registro centralizado de logs</li>
+        </ul>
+
+        <h3 class="text-textmain font-semibold text-sm mt-6 mb-2">Aprendizajes</h3>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1 mb-4">
+          <li>Importancia de segmentar la red de laboratorio</li>
+          <li>Configuración básica de OPNsense (Interfaces + reglas)</li>
+          <li>Uso de VMware Virtual Network Editor para segmentar</li>
+        </ul>
+
+        <figure class="mt-6">
+          <a href="/img/writeups/portadas/portada-lab1-segmentacion.png" target="_blank">
+            <div class="img-frame">
+              <img src="/img/writeups/portadas/portada-lab1-segmentacion.png" alt="Topología Final" class="w-full h-auto zoom-img" />
+            </div>
+          </a>
+          <figcaption class="img-caption">Topología Final</figcaption>
+        </figure>
+      </section>
+
+    </article>
+
+    <!-- NAVEGACIÓN -->
+    <div class="mt-16 pt-6 border-t border-border/50 flex flex-wrap items-center justify-between gap-4">
+      <a href="../index.html#labs" class="text-xs font-mono text-textmuted hover:text-accent transition">← Volver al portafolio</a>
+      <a href="../index.html#labs" class="text-xs font-mono text-accent hover:text-textmain transition">Siguiente writeup →</a>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-border/50 py-6 text-center text-xs text-textmuted font-mono">
+    <span class="text-accent">LoboShell</span> · Reconocer · Analizar · Explotar · Mitigar
+  </footer>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById('clock');
+      if (clock) clock.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      progress.style.width = (scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0) + '%';
+    });
+  </script>
+
+</body>
+</html>

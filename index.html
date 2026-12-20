@@ -5,26 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LoboShell | Ciberseguridad & Labs</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            base: '#11111b',
-            mantle: '#181825',
-            panel: '#1e1e2e',
-            border: '#313244',
-            textmain: '#cdd6f4',
-            textmuted: '#a6adc8',
-            accent: '#cba6f7',
-            accent2: '#f38ba8',
-            green: '#a6e3a1',
-            blue: '#89b4fa',
-            yellow: '#f9e2af',
+            base: '#0b0912',
+            mantle: '#120e1c',
+            panel: '#171225',
+            border: '#2e2344',
+            textmain: '#d7d0ea',
+            textmuted: '#9b8fb8',
+            accent: '#8a4fff',
+            accent2: '#6d28d9',
+            purpleDeep: '#4b2a8a',
+            redteam: '#d94a4a',
+            blueteam: '#4a6fd9',
           },
           fontFamily: {
             mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
           },
         },
       },
@@ -32,316 +33,582 @@
   </script>
   <style>
     html { scroll-behavior: smooth; }
-    body {
-      background-color: #11111b;
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(203,166,247,0.08), transparent 40%),
-        radial-gradient(circle at 80% 100%, rgba(243,139,168,0.06), transparent 40%);
-      background-attachment: fixed;
+    body { background: #0b0912; overflow-x: hidden; }
+
+    .aurora {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 60% 45% at 15% 10%, rgba(138,79,255,0.22), transparent 60%),
+        radial-gradient(ellipse 45% 40% at 85% 20%, rgba(217,74,74,0.10), transparent 60%),
+        radial-gradient(ellipse 50% 45% at 50% 95%, rgba(74,111,217,0.10), transparent 60%),
+        radial-gradient(ellipse 55% 50% at 70% 60%, rgba(109,40,217,0.16), transparent 65%);
+      filter: blur(26px);
+      animation: auroraShift 20s ease-in-out infinite alternate;
     }
-    .glow-hover:hover {
-      box-shadow: 0 0 14px rgba(203,166,247,0.25);
+    @keyframes auroraShift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-2%, 2%) scale(1.05); }
+      100% { transform: translate(2%, -2%) scale(1); }
     }
-    ::selection {
-      background: #cba6f7;
-      color: #11111b;
+
+    .cursor::after {
+      content: "▋";
+      animation: blink 1s steps(1) infinite;
+      color: #8a4fff;
     }
-    /* Scrollbar estilo terminal */
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Cards dinámicas */
+    .card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(30,23,48,0.82), rgba(18,14,28,0.86));
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      backdrop-filter: blur(10px);
+      transition: transform .28s cubic-bezier(.2,.7,.2,1), border-color .28s ease, box-shadow .28s ease;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a, #4a6fd9);
+      opacity: 0.85;
+      transition: opacity .3s ease;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(138,79,255,0.12), transparent 60%);
+      opacity: 0;
+      transition: opacity .3s ease;
+      pointer-events: none;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: #8a4fff;
+      box-shadow: 0 0 28px rgba(138,79,255,0.25), 0 14px 34px rgba(0,0,0,0.6);
+    }
+    .card:hover::before { opacity: 1; }
+    .card:hover::after { opacity: 1; }
+
+    /* Flip Card 3D con factor de forma 4:5 */
+    .flip-card {
+      perspective: 1400px;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 480px;
+    }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.75s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card:hover .flip-inner { transform: rotateY(180deg); }
+    .flip-front, .flip-back {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 1rem; overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      background: rgba(23, 18, 37, 0.78);
+      backdrop-filter: blur(10px);
+      display: flex; flex-direction: column;
+    }
+    .flip-front::before, .flip-back::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a, #4a6fd9);
+      z-index: 2;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, rgba(35,25,58,0.95), rgba(18,14,28,0.98));
+      border-color: #8a4fff;
+      box-shadow: 0 0 30px rgba(138,79,255,0.28);
+    }
+    .flip-card:hover .flip-front,
+    .flip-card:hover .flip-back { box-shadow: 0 16px 40px rgba(0,0,0,0.65); }
+
+    /* Portada 4:5 dentro de la cara frontal */
+    .flip-front > img {
+      width: 100%;
+      flex: 0 0 60%;
+      height: 60%;
+      object-fit: cover;
+    }
+    .flip-front > div {
+      flex: 1 1 40%;
+      min-height: 0;
+    }
+
+    .badge {
+      background: rgba(46,35,68,0.95);
+      color: #c2a8ff;
+      border: 1px solid rgba(138,79,255,0.35);
+    }
+
+    .img-hover { transition: transform .6s ease; }
+    .flip-card:hover .img-hover { transform: scale(1.07); }
+
+    /* Botón Ver writeup */
+    .btn-writeup {
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      width: 100%;
+      padding: .65rem 1rem;
+      border-radius: .75rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .75rem;
+      font-weight: 600;
+      color: #0b0912;
+      background: linear-gradient(135deg, #8a4fff, #6d28d9);
+      border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 0 18px rgba(138,79,255,0.35);
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+      text-decoration: none;
+    }
+    .btn-writeup:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+      box-shadow: 0 0 26px rgba(138,79,255,0.6);
+    }
+    .btn-writeup::after {
+      content: "→";
+      transition: transform .2s ease;
+    }
+    .btn-writeup:hover::after { transform: translateX(4px); }
+
+    /* Avatar ring */
+    .avatar-ring {
+      padding: 4px;
+      background: linear-gradient(135deg, #8a4fff, #4b2a8a, #d94a4a);
+      border-radius: 9999px;
+      box-shadow: 0 0 30px rgba(138,79,255,0.35);
+    }
+    .avatar-ring img {
+      border-radius: 9999px;
+      border: 2px solid #0b0912;
+    }
+
+    /* Certificación individual */
+    .cert-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(30,23,48,0.82), rgba(18,14,28,0.86));
+      border: 1px solid rgba(46,35,68,0.95);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+      overflow: hidden;
+    }
+    .cert-card::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a, #4a6fd9);
+      opacity: .85;
+    }
+    .cert-card:hover {
+      transform: translateY(-5px);
+      border-color: #8a4fff;
+      box-shadow: 0 0 24px rgba(138,79,255,0.22), 0 10px 28px rgba(0,0,0,0.55);
+    }
+
+    ::selection { background: #8a4fff; color: #0b0912; }
     ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #181825; }
-    ::-webkit-scrollbar-thumb { background: #313244; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #cba6f7; }
+    ::-webkit-scrollbar-track { background: #120e1c; }
+    ::-webkit-scrollbar-thumb { background: #2e2344; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a4fff; }
   </style>
 </head>
 
-<body class="bg-base text-textmain font-mono pt-10 antialiased">
+<body class="text-textmain font-sans">
 
-  <!-- ===== POLYBAR ===== -->
-  <header class="fixed top-0 left-0 w-full h-9 bg-base/95 border-b border-border flex items-center justify-between px-4 text-xs text-textmuted z-50 backdrop-blur">
-    <div class="flex items-center gap-3">
-      <span class="text-accent font-semibold">1</span>
-      <span>2</span>
-      <span>3</span>
-      <span>4</span>
-      <span class="text-border">|</span>
-      <span class="text-textmain">loboshell@arch ~</span>
-    </div>
-    <div class="flex items-center gap-4">
-      <span class="text-accent">Ciberseguridad</span>
-      <span>HTB</span>
-      <span>OSCP</span>
-      <span id="clock" class="text-textmain">00:00</span>
+  <div class="aurora"></div>
+
+  <!-- Barra superior con LOGO y reloj con segundos -->
+  <header class="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-base/40 border-b border-border/50">
+    <div class="max-w-6xl mx-auto px-4 h-12 flex items-center justify-between text-xs font-mono text-textmuted">
+      <a href="#" class="flex items-center gap-2 group">
+        <img src="img/loboshell-logo.jpg"
+             alt="LoboShell Logo"
+             class="h-7 w-auto object-contain transition group-hover:drop-shadow-[0_0_8px_rgba(138,79,255,0.8)]" />
+        <span class="text-accent font-semibold group-hover:text-textmain transition">LoboShell</span>
+      </a>
+
+      <div class="flex items-center gap-4">
+        <span class="hidden sm:inline">Arch Linux · Purple Team</span>
+        <span class="text-border hidden sm:inline">|</span>
+        <div id="clock" class="text-textmain tracking-wider">00:00:00</div>
+      </div>
     </div>
   </header>
 
-  <!-- ===== HERO ===== -->
-  <section class="max-w-4xl mx-auto px-4 pt-10">
-    <div class="bg-panel border border-border rounded-xl p-6 shadow-lg glow-hover transition">
-      <p class="text-accent2 text-sm">loboshell@arch ~ ❯ ./bienvenido.sh</p>
-      <h1 class="text-4xl md:text-5xl font-bold text-textmain mt-2 tracking-tight">
-        Gerardo Salvador
+  <!-- HERO -->
+  <section class="relative min-h-[85vh] flex items-center justify-center text-center overflow-hidden">
+    <div class="absolute inset-0 z-0">
+      <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1920&q=80"
+           alt="Ciberseguridad"
+           class="w-full h-full object-cover opacity-30" />
+      <div class="absolute inset-0 bg-gradient-to-b from-base/70 via-base/80 to-base"></div>
+    </div>
+
+    <div class="relative z-10 max-w-3xl px-4 pt-16">
+      <p class="font-mono text-redteam text-sm mb-6 cursor">
+        loboshell@arch ~ ❯ ./bienvenido.sh
+      </p>
+
+      <div class="flex justify-center mb-6">
+        <div class="avatar-ring">
+          <img src="img/foto-perfil.jpg"
+               alt="José Gerardo Salvador"
+               class="w-32 h-32 md:w-40 md:h-40 object-cover" />
+        </div>
+      </div>
+
+      <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-textmain">
+        José Gerardo Salvador
       </h1>
-      <p class="text-accent mt-1 text-sm md:text-base">
+      <p class="mt-3 text-textmuted text-base md:text-lg">
         Ciberseguridad · Pentesting · Labs & Writeups
       </p>
-      <p class="text-textmuted text-sm mt-3 italic">
-        "Explorando y documentando configuraciones, defensas y vulnerabilidades de ciberseguridad"
+      <p class="mt-2 text-textmuted/80 text-sm italic">
+        "Explorando y documentando configuraciones y vulnerabilidades de ciberseguridad"
+      </p>
+      <div class="mt-8 flex justify-center gap-3 flex-wrap">
+        <a href="#labs" class="px-6 py-2.5 rounded-lg bg-accent/10 border border-accent/40 text-accent hover:bg-accent/20 transition">
+          Ver Labs
+        </a>
+        <a href="#contacto" class="px-6 py-2.5 rounded-lg bg-panel border border-border hover:border-accent hover:text-accent transition">
+          Contacto
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOBRE MÍ + SKILLS -->
+  <section class="max-w-6xl mx-auto px-4 py-12 grid md:grid-cols-2 gap-6">
+    <div class="card rounded-2xl p-6">
+      <p class="font-mono text-accent text-xs mb-3">$ // whoami</p>
+      <h2 class="text-2xl font-bold text-textmain">Ingeniero en Sistemas Computacionales</h2>
+      <!--<p class="text-textmuted text-sm mt-1">Ingeniero en Sistemas Computacionales</p>-->
+      <p class="text-textmuted text-sm mt-4 leading-relaxed">
+        Egresado del TecNM Campus Villahermosa, con enfoque en ciberseguridad defensiva y ofensiva. Me motiva entender cómo funcionan los sistemas por dentro para protegerlos mejor: desde redes y firewalls hasta endpoints y servidores.
+      </p>
+      <p class="text-textmuted text-sm mt-3 leading-relaxed">
+        Entorno de trabajo: <span class="text-accent">Arch Linux</span> + <span class="text-accent">bspwm</span> + <span class="text-accent">Tmux</span> + <span class="text-accent">Vim</span>.
       </p>
     </div>
-  </section>
 
-  <!-- ===== SOBRE MÍ ===== -->
-  <section class="max-w-4xl mx-auto px-4 my-8">
-    <div class="bg-panel border border-border rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-mantle px-4 py-1.5 text-xs text-textmuted border-b border-border">
-        ~/sobre_mi
-      </div>
-      <div class="p-6 space-y-4">
+    <div class="card rounded-2xl p-6">
+      <p class="font-mono text-accent text-xs mb-3">$ // cat skills.txt</p>
+      <div class="space-y-4 text-sm">
         <div>
-          <p class="text-accent text-sm">$ // whoami</p>
-          <h2 class="text-2xl font-bold text-textmain mt-1">José Gerardo Salvador Pérez Sánchez</h2>
-          <p class="text-textmuted text-sm">Ingeniero en Sistemas Computacionales</p>
-        </div>
-        <p class="text-textmuted leading-relaxed text-sm">
-          Ingeniero en Sistemas Computacionales egresado del TecNM Campus Villahermosa, con enfoque en ciberseguridad defensiva y ofensiva. Me motiva entender cómo funcionan los sistemas por dentro para protegerlos mejor: desde redes y firewalls hasta endpoints y servidores. Documento cada laboratorio y aprendizaje en este sitio.
-        </p>
-        <p class="text-textmuted leading-relaxed text-sm">
-          Entorno de trabajo: <span class="text-accent">Arch Linux</span> + <span class="text-accent">bspwm</span> + <span class="text-accent">Tmux</span> + <span class="text-accent">Vim</span> + <span class="text-accent">Alacritty</span>.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== SKILLS ===== -->
-  <section class="max-w-4xl mx-auto px-4 my-8">
-    <div class="bg-panel border border-border rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-mantle px-4 py-1.5 text-xs text-textmuted border-b border-border">
-        ~/skills
-      </div>
-      <div class="p-6 grid md:grid-cols-2 gap-6 text-sm">
-        <div>
-          <h3 class="text-accent font-semibold mb-2">Sistemas Operativos</h3>
+          <h3 class="text-textmain font-semibold mb-1">Sistemas Operativos</h3>
           <p class="text-textmuted">Linux (Ubuntu, Kali, Parrot) · Windows Server · macOS / iOS · Android</p>
         </div>
         <div>
-          <h3 class="text-accent font-semibold mb-2">Redes & Seguridad</h3>
+          <h3 class="text-textmain font-semibold mb-1">Redes & Seguridad</h3>
           <p class="text-textmuted">TCP/IP · Wireshark · Nmap · OPNsense · Fortigate</p>
         </div>
         <div>
-          <h3 class="text-accent font-semibold mb-2">Lenguajes</h3>
+          <h3 class="text-textmain font-semibold mb-1">Lenguajes</h3>
           <p class="text-textmuted">Python · Bash · SQL · JavaScript · C# · Java · C++</p>
         </div>
         <div>
-          <h3 class="text-accent font-semibold mb-2">Infraestructura</h3>
+          <h3 class="text-textmain font-semibold mb-1">Infraestructura</h3>
           <p class="text-textmuted">VMware · VirtualBox · Synology · PBX UCM · Cisco</p>
         </div>
-        <div class="md:col-span-2">
-          <h3 class="text-accent font-semibold mb-2">Plataformas de Práctica</h3>
-          <p class="text-textmuted">Hack The Box · TryHackMe · OverTheWire</p>
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== CERTIFICACIONES ===== -->
-  <section class="max-w-4xl mx-auto px-4 my-8">
-    <div class="bg-panel border border-border rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-mantle px-4 py-1.5 text-xs text-textmuted border-b border-border">
-        ~/certificaciones
-      </div>
-      <div class="p-6 space-y-6 text-sm">
-        <div>
-          <h3 class="text-accent font-semibold mb-3">Completadas</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-textmuted border-collapse">
-              <thead>
-                <tr class="border-b border-border text-textmain">
-                  <th class="py-2 pr-4">Fecha</th>
-                  <th class="py-2 pr-4">Emisor</th>
-                  <th class="py-2 pr-4">Certificación</th>
-                  <th class="py-2 pr-4">Validación</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="border-b border-border/50">
-                  <td class="py-2 pr-4">03/09/2025</td>
-                  <td class="py-2 pr-4">Hack4u</td>
-                  <td class="py-2 pr-4">Introducción a Linux</td>
-                  <td class="py-2 pr-4">9397-****-****-7086</td>
-                </tr>
-                <tr class="border-b border-border/50">
-                  <td class="py-2 pr-4">03/09/2025</td>
-                  <td class="py-2 pr-4">Hack4u</td>
-                  <td class="py-2 pr-4">Personalización de Linux</td>
-                  <td class="py-2 pr-4">7638-****-****-4232</td>
-                </tr>
-                <tr class="border-b border-border/50">
-                  <td class="py-2 pr-4">07/04/2025</td>
-                  <td class="py-2 pr-4">Fortinet</td>
-                  <td class="py-2 pr-4">FCF - Certified Fundamentals in Cybersecurity</td>
-                  <td class="py-2 pr-4">4442******JP</td>
-                </tr>
-                <tr>
-                  <td class="py-2 pr-4">15/01/2025</td>
-                  <td class="py-2 pr-4">Santander</td>
-                  <td class="py-2 pr-4">Análisis de Datos</td>
-                  <td class="py-2 pr-4">OA-2025-****-****</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+  <!-- GALERÍA DE ENTORNO -->
+  <section class="max-w-6xl mx-auto px-4 py-10">
+    <p class="font-mono text-accent text-xs mb-4">$ // screenshot --desktop</p>
+    <div class="card rounded-2xl overflow-hidden">
+      <img src="https://images.unsplash.com/photo-1629654297299-c8506221ca97?auto=format&fit=crop&w=1600&q=80"
+           alt="Arch Linux Desktop"
+           class="w-full h-64 md:h-96 object-cover img-hover" />
+    </div>
+    <p class="text-textmuted text-xs mt-3 text-center">
+      Entorno de trabajo: Arch Linux · bspwm · Polybar · Rofi · Alacritty · Tmux
+    </p>
+  </section>
 
-        <div>
-          <h3 class="text-accent font-semibold mb-2">En progreso</h3>
-          <p class="text-textmuted">Security+ · CompTIA</p>
-        </div>
+  <!-- CERTIFICACIONES REDISEÑADAS -->
+  <section class="max-w-6xl mx-auto px-4 py-10">
+    <p class="font-mono text-accent text-xs mb-4">$ // certificaciones --completed</p>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <div>
-          <h3 class="text-accent font-semibold mb-2">Planeadas</h3>
-          <p class="text-textmuted">eJPT · INE Security · OSCP · OffSec</p>
+      <div class="cert-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="badge text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">Hack4u</span>
+          <span class="text-[10px] text-textmuted font-mono">2025</span>
         </div>
+        <h3 class="text-textmain font-semibold text-sm leading-snug">Introducción a Linux</h3>
+        <p class="text-textmuted text-xs mt-2 font-mono">ID: 9397-****-****-7086</p>
       </div>
+
+      <div class="cert-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="badge text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">Hack4u</span>
+          <span class="text-[10px] text-textmuted font-mono">2025</span>
+        </div>
+        <h3 class="text-textmain font-semibold text-sm leading-snug">Personalización de Linux</h3>
+        <p class="text-textmuted text-xs mt-2 font-mono">ID: 7638-****-****-4232</p>
+      </div>
+
+      <div class="cert-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="badge text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">Fortinet</span>
+          <span class="text-[10px] text-textmuted font-mono">2025</span>
+        </div>
+        <h3 class="text-textmain font-semibold text-sm leading-snug">FCF - Certified Fundamentals in Cybersecurity</h3>
+        <p class="text-textmuted text-xs mt-2 font-mono">ID: 4442******JP</p>
+      </div>
+
+      <div class="cert-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="badge text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">Santander</span>
+          <span class="text-[10px] text-textmuted font-mono">2025</span>
+        </div>
+        <h3 class="text-textmain font-semibold text-sm leading-snug">Análisis de Datos</h3>
+        <p class="text-textmuted text-xs mt-2 font-mono">ID: OA-2025-****</p>
+      </div>
+
     </div>
   </section>
 
-  <!-- ===== LABS & MÁQUINAS ===== -->
-  <section class="max-w-4xl mx-auto px-4 my-8">
-    <div class="bg-panel border border-border rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-mantle px-4 py-1.5 text-xs text-textmuted border-b border-border">
-        ~/labs
-      </div>
-      <div class="p-6">
-        <p class="text-textmuted text-sm mb-6">
-          Documentación de laboratorios propios y máquinas resueltas en plataformas como Hack The Box, TryHackMe y OverTheWire.
-        </p>
+  <!-- LABS CON FLIP CARDS 3D Y BOTÓN VER WRITEUP (3 POR FILA) -->
+  <section id="labs" class="max-w-6xl mx-auto px-4 py-10">
+    <p class="font-mono text-accent text-xs mb-4">$ // labs --list</p>
+    <div class="grid md:grid-cols-3 gap-6">
 
-        <div class="grid md:grid-cols-2 gap-4">
-
-          <!-- Lab 1 -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Lab</span>
-              <span class="text-xs text-textmuted">21/09/2026</span>
+      <!-- Lab 1 -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="img/writeups/portadas/portada-lab1-segmentacion.png" alt="Red segmentada" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Lab</span>
+                  <span class="text-xs text-textmuted">21/09/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Lab 1: Construcción de Red Segmentada con OPNsense</h3>
+              </div>
+              <p class="text-accent text-xs">🧰 OPNsense · Kali · Ubuntu Server · VMware</p>
             </div>
-            <h3 class="text-textmain font-semibold">Lab 1: Construcción de Red Segmentada con OPNsense</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // lab --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Red Segmentada con OPNsense</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Diseñar, configurar e implementar una topología de red segmentada y segura para prácticas de ciberseguridad, aislando el tráfico de laboratorio de la red personal del host. Se configuró OPNsense como firewall principal con tres interfaces: WAN, LAN VMs y Admin.
             </p>
-            <p class="text-accent text-xs mt-3">🧰 OPNsense · Kali · Ubuntu Server · VMware</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🧰 OPNsense · Kali · Ubuntu Server · VMware</p>
+            <a href="writeups/lab1-segmentacion.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Bandit -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Challenge</span>
-              <span class="text-xs text-textmuted">20/12/2026</span>
+      <!-- Bandit -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="img/writeups/portadas/portada-bandit.png" alt="Bandit" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Challenge</span>
+                  <span class="text-xs text-textmuted">20/12/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Over The Wire: Bandit</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 OTW · Easy · Linux</p>
             </div>
-            <h3 class="text-textmain font-semibold">Over The Wire: Bandit</h3>
-            <p class="text-textmuted text-xs mt-2">
-              El juego de guerra Bandit consiste en la obtención de diferentes banderas ocultas en diferentes niveles, diseñados para que principiantes en Linux y ciberseguridad obtengan habilidades básicas en resolución de conflictos incrementando la dificultad.
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // challenge --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Over The Wire: Bandit</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
+              Juego de guerra para obtener banderas ocultas en diferentes niveles, diseñado para que principiantes en Linux y ciberseguridad adquieran habilidades básicas. 33 niveles completados y documentados.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 OTW · Easy · Linux</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🎯 OTW · Easy · Linux</p>
+            <a href="writeups/otw-bandit.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Cap -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Machine</span>
-              <span class="text-xs text-textmuted">15/08/2026</span>
+      <!-- Cap -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80" alt="Cap" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Machine</span>
+                  <span class="text-xs text-textmuted">15/08/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Cap</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 HTB · Easy · Linux</p>
             </div>
-            <h3 class="text-textmain font-semibold">Cap</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Cap</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Máquina Easy de Hack The Box. Enumeración de servicios, análisis de captura de tráfico en FTP, escalada de privilegios mediante capabilities de Linux. Retirada oficialmente.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 HTB · Easy · Linux</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Easy · Linux</p>
+            <a href="writeups/cap.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Lame -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Machine</span>
-              <span class="text-xs text-textmuted">20/08/2026</span>
+      <!-- Lame -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80" alt="Lame" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Machine</span>
+                  <span class="text-xs text-textmuted">20/08/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Lame</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 HTB · Easy · Linux</p>
             </div>
-            <h3 class="text-textmain font-semibold">Lame</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Lame</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Máquina Easy. Enumeración SMB, explotación de Samba vulnerable (CVE-2007-2447), escalada con Metasploit.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 HTB · Easy · Linux</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Easy · Linux</p>
+            <a href="writeups/lame.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Blue -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Machine</span>
-              <span class="text-xs text-textmuted">25/08/2026</span>
+      <!-- Blue -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=800&q=80" alt="Blue" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Machine</span>
+                  <span class="text-xs text-textmuted">25/08/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Blue</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 HTB · Easy · Windows</p>
             </div>
-            <h3 class="text-textmain font-semibold">Blue</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Blue</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Clásica Easy de HTB. Explotación de EternalBlue (MS17-010) con Metasploit, dump de hashes y cracking.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 HTB · Easy · Windows</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Easy · Windows</p>
+            <a href="writeups/blue.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Devel -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Machine</span>
-              <span class="text-xs text-textmuted">30/08/2026</span>
+      <!-- Devel -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="https://images.unsplash.com/photo-1550439062-609e1531270e?auto=format&fit=crop&w=800&q=80" alt="Devel" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Machine</span>
+                  <span class="text-xs text-textmuted">30/08/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Devel</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 HTB · Easy · Windows</p>
             </div>
-            <h3 class="text-textmain font-semibold">Devel</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Devel</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Easy Windows. FTP anónimo con upload, ejecución vía IIS, reverse shell con msfvenom y escalada con JuicyPotato.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 HTB · Easy · Windows</p>
-          </article>
+            <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Easy · Windows</p>
+            <a href="writeups/devel.html" class="btn-writeup">Ver writeup</a>
+          </div>
+        </div>
+      </div>
 
-          <!-- Jerry -->
-          <article class="bg-base/60 border border-border rounded-xl p-5 hover:border-accent transition-all glow-hover">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs bg-border text-accent px-2 py-0.5 rounded">Machine</span>
-              <span class="text-xs text-textmuted">05/09/2026</span>
+      <!-- Jerry -->
+      <div class="flip-card">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <img src="https://images.unsplash.com/photo-1563206767-5b18f218e8de?auto=format&fit=crop&w=800&q=80" alt="Jerry" class="w-full h-40 object-cover img-hover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="badge text-xs px-2 py-0.5 rounded">Machine</span>
+                  <span class="text-xs text-textmuted">05/09/2026</span>
+                </div>
+                <h3 class="text-textmain font-semibold">Jerry</h3>
+              </div>
+              <p class="text-accent text-xs">🎯 HTB · Easy · Windows</p>
             </div>
-            <h3 class="text-textmain font-semibold">Jerry</h3>
-            <p class="text-textmuted text-xs mt-2">
+          </div>
+          <div class="flip-back p-5 flex flex-col">
+            <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
+            <h3 class="text-textmain font-semibold text-sm mb-2">Jerry</h3>
+            <p class="text-textmuted text-xs leading-relaxed flex-1">
               Easy Windows. Tomcat Manager con credenciales por defecto, deploy de WAR malicioso, shell como SYSTEM.
             </p>
-            <p class="text-accent text-xs mt-3">🎯 HTB · Easy · Windows</p>
-          </article>
-
+            <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Easy · Windows</p>
+            <a href="writeups/jerry.html" class="btn-writeup">Ver writeup</a>
+          </div>
         </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section id="contacto" class="max-w-6xl mx-auto px-4 py-16 text-center">
+    <div class="card rounded-2xl p-8 max-w-2xl mx-auto">
+      <p class="font-mono text-accent text-xs mb-2">$ // ping loboshell</p>
+      <h2 class="text-3xl md:text-4xl font-bold text-textmain">¿Hablamos?</h2>
+      <p class="text-textmuted text-sm mt-2">
+        Estoy abierto a oportunidades y colaboraciones en ciberseguridad.
+      </p>
+      <div class="mt-6 flex justify-center gap-3 flex-wrap text-sm">
+        <a href="https://github.com/LoboShell" target="_blank" class="px-5 py-2.5 rounded-lg bg-base border border-border hover:border-accent hover:text-accent transition">
+          GitHub
+        </a>
+        <a href="https://loboshell.github.io" target="_blank" class="px-5 py-2.5 rounded-lg bg-base border border-border hover:border-accent hover:text-accent transition">
+          Portafolio
+        </a>
+        <a href="mailto:tu-correo@ejemplo.com" class="px-5 py-2.5 rounded-lg bg-base border border-border hover:border-accent hover:text-accent transition">
+          Email
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- ===== CONTACTO ===== -->
-  <section class="max-w-4xl mx-auto px-4 my-8 pb-16">
-    <div class="bg-panel border border-border rounded-xl shadow-lg overflow-hidden">
-      <div class="bg-mantle px-4 py-1.5 text-xs text-textmuted border-b border-border">
-        ~/contacto
-      </div>
-      <div class="p-6">
-        <p class="text-accent text-sm">$ // ping loboshell</p>
-        <h2 class="text-2xl font-bold text-textmain mt-1">¿Hablamos?</h2>
-        <p class="text-textmuted text-sm mt-2">
-          Estoy abierto a oportunidades y colaboraciones en ciberseguridad.
-        </p>
-        <div class="flex flex-wrap gap-3 mt-5 text-sm">
-          <a href="https://github.com/LoboShell" target="_blank" class="px-4 py-2 bg-base border border-border rounded-lg hover:border-accent hover:text-accent transition">
-            GitHub
-          </a>
-          <a href="https://loboshell.github.io" target="_blank" class="px-4 py-2 bg-base border border-border rounded-lg hover:border-accent hover:text-accent transition">
-            Portafolio
-          </a>
-          <a href="mailto:tu-correo@ejemplo.com" class="px-4 py-2 bg-base border border-border rounded-lg hover:border-accent hover:text-accent transition">
-            Email
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <footer class="border-t border-border/50 py-6 text-center text-xs text-textmuted font-mono">
+    <span class="text-accent">LoboShell</span> · Reconocer · Analizar · Explotar · Mitigar
+  </footer>
 
-  <!-- ===== RELOJ POLYBAR ===== -->
+  <!-- Reloj con segundos -->
   <script>
     function updateClock() {
       const now = new Date();

@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OverTheWire: Bandit (0–33) | LoboShell</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#0b0912',
+            mantle: '#120e1c',
+            panel: '#171225',
+            border: '#2e2344',
+            textmain: '#d7d0ea',
+            textmuted: '#9b8fb8',
+            accent: '#8a4fff',
+            accent2: '#6d28d9',
+            purpleDeep: '#4b2a8a',
+            redteam: '#d94a4a',
+            blueteam: '#4a6fd9',
+            green: '#7fbf8f',
+            yellow: '#d8c27a',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #0b0912; overflow-x: hidden; }
+
+    .aurora {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 55% 40% at 15% 10%, rgba(138,79,255,0.18), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 85% 15%, rgba(217,74,74,0.07), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(74,111,217,0.08), transparent 60%);
+      filter: blur(28px);
+      animation: auroraShift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-1.5%, 1.5%) scale(1.04); }
+      100% { transform: translate(1.5%, -1.5%) scale(1); }
+    }
+
+    #progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a);
+      z-index: 100;
+    }
+
+    .report-section {
+      border-top: 1px solid rgba(46, 35, 68, 0.8);
+      padding-top: 2.25rem;
+      margin-top: 2.25rem;
+    }
+    .report-section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .cmd-block {
+      background: rgba(8, 6, 14, 0.94);
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      border-radius: .65rem;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .cmd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .45rem .85rem;
+      background: rgba(23, 18, 37, 0.92);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .cmd-body {
+      padding: .9rem 1rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      line-height: 1.6;
+      color: #d7d0ea;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .c-cmd    { color: #c2a8ff; font-weight: 600; }
+    .c-flag   { color: #d94a4a; }
+    .c-str    { color: #7fbf8f; }
+    .c-comment{ color: #6f6590; font-style: italic; }
+    .c-path   { color: #4a6fd9; }
+    .c-prompt { color: #f38ba8; font-weight: 700; }
+    .c-out    { color: #9b8fb8; }
+
+    .evidence {
+      background: rgba(17, 12, 28, 0.88);
+      border-left: 3px solid #4a6fd9;
+      padding: .85rem 1rem;
+      border-radius: 0 .5rem .5rem 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .78rem;
+      color: #b9c8f2;
+      white-space: pre-wrap;
+      margin: 1rem 0;
+    }
+    .evidence.success { border-left-color: #7fbf8f; color: #bfe3c8; background: rgba(20, 35, 24, 0.65); }
+    .evidence.warning { border-left-color: #d8c27a; color: #e6d9a6; background: rgba(35, 30, 18, 0.65); }
+    .evidence.danger  { border-left-color: #d94a4a; color: #f0b3b3; background: rgba(40, 18, 22, 0.65); }
+
+    .callout {
+      border-radius: .75rem;
+      padding: .9rem 1.1rem;
+      border: 1px solid;
+      border-left-width: 4px;
+      font-size: .85rem;
+      line-height: 1.55;
+      margin: 1.15rem 0;
+      background: rgba(18, 14, 28, 0.7);
+    }
+    .callout-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: .3rem;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .callout-info     { border-color: rgba(74,111,217,0.55);  color: #b9c8f2; }
+    .callout-info .callout-title     { color: #6aa8ff; }
+    .callout-warning  { border-color: rgba(216,194,122,0.55); color: #e6d9a6; }
+    .callout-warning .callout-title  { color: #f0d878; }
+    .callout-success  { border-color: rgba(127,191,143,0.55); color: #bfe3c8; }
+    .callout-success .callout-title  { color: #8fd6a0; }
+    .callout-danger   { border-color: rgba(217,74,74,0.55);   color: #f0b3b3; }
+    .callout-danger .callout-title   { color: #ff6b6b; }
+    .callout-critical {
+      border-color: rgba(255, 60, 100, 0.75);
+      color: #ffd0da;
+      background: rgba(45, 12, 24, 0.75);
+    }
+    .callout-critical .callout-title { color: #ff4d7d; }
+    .callout-note     { border-color: rgba(138,79,255,0.55);  color: #d7c8ff; }
+    .callout-note .callout-title     { color: #b59cff; }
+
+    .tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      padding: .12rem .5rem;
+      border-radius: .25rem;
+      border: 1px solid rgba(138,79,255,0.35);
+      background: rgba(46,35,68,0.7);
+      color: #c2a8ff;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .tag.red    { border-color: rgba(217,74,74,0.45); color: #ff8a8a; background: rgba(45,18,22,0.7); }
+    .tag.blue   { border-color: rgba(74,111,217,0.45); color: #8ab4ff; background: rgba(18,25,45,0.7); }
+    .tag.green  { border-color: rgba(127,191,143,0.45); color: #9fe0b0; background: rgba(18,35,24,0.7); }
+    .tag.yellow { border-color: rgba(216,194,122,0.45); color: #f0d878; background: rgba(38,32,16,0.7); }
+
+    p code, li code, td code {
+      background: rgba(46,35,68,0.6);
+      padding: .1rem .35rem;
+      border-radius: .25rem;
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .82em;
+    }
+
+    .img-frame {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      transition: border-color .25s ease, box-shadow .25s ease;
+      background: rgba(12, 9, 20, 0.8);
+    }
+    .img-frame:hover {
+      border-color: #8a4fff;
+      box-shadow: 0 0 22px rgba(138,79,255,0.22);
+    }
+    .img-caption {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      color: #9b8fb8;
+      margin-top: .45rem;
+      text-align: center;
+    }
+    .zoom-img { transition: transform .45s ease; }
+    .img-frame:hover .zoom-img { transform: scale(1.05); }
+
+    .tech-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .8rem;
+    }
+    .tech-table th, .tech-table td {
+      padding: .55rem .75rem;
+      border-bottom: 1px solid rgba(46,35,68,0.7);
+      text-align: left;
+    }
+    .tech-table th {
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      text-transform: uppercase;
+      background: rgba(46,35,68,0.35);
+    }
+    .tech-table tr:hover td { background: rgba(138,79,255,0.06); }
+
+    ::selection { background: #8a4fff; color: #0b0912; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #120e1c; }
+    ::-webkit-scrollbar-thumb { background: #2e2344; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a4fff; }
+  </style>
+</head>
+
+<body class="text-textmain font-sans">
+
+  <div id="progress"></div>
+  <div class="aurora"></div>
+
+  <!-- Barra superior -->
+  <header class="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-base/60 border-b border-border/50">
+    <div class="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between text-xs font-mono text-textmuted">
+      <a href="../index.html" class="flex items-center gap-2 group">
+        <img src="../img/loboshell-logo.jpg" alt="LoboShell"
+             class="h-6 w-auto object-contain transition group-hover:drop-shadow-[0_0_8px_rgba(138,79,255,0.8)]" />
+        <span class="text-accent font-semibold group-hover:text-textmain transition">LoboShell</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="../index.html#labs" class="hover:text-accent transition">← Labs</a>
+        <span class="text-border hidden sm:inline">|</span>
+        <div id="clock" class="text-textmain tracking-wider">00:00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-24 pb-24">
+
+    <!-- CABECERA -->
+    <div class="mb-10">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="tag">OTW</span>
+        <span class="tag blue">Easy</span>
+        <span class="tag yellow">Linux</span>
+        <span class="tag green">33/33 Completado</span>
+      </div>
+
+      <p class="font-mono text-redteam text-xs mb-1">$ ./writeup --challenge bandit</p>
+      <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-textmain">OverTheWire: Bandit (0–33)</h1>
+
+      <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-textmuted">
+        <span>Fecha: <span class="text-textmain">20/12/2026</span></span>
+        <span>Niveles: <span class="text-textmain">34 (0–33)</span></span>
+        <span>Tiempo: <span class="text-textmain">~8h en 2 sesiones</span></span>
+        <span>Host: <span class="text-textmain">bandit.labs.overthewire.org:2220</span></span>
+      </div>
+
+      <p class="mt-4 text-textmuted text-sm leading-relaxed max-w-2xl">
+        Reto clásico de Linux para principiantes y no tan principiantes. Los primeros niveles cubren comandos básicos de texto y permisos; a partir del 12 se introduce scripting, redes, SSH, cron, escapes de shell y Git. Completado y documentado con automatización propia en Bash para el nivel 12.
+      </p>
+    </div>
+
+    <article class="space-y-2">
+
+      <!-- 01 RESUMEN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">01 // Resumen ejecutivo</h2>
+        <p class="text-textmuted text-sm leading-relaxed mb-3">
+          Bandit es una progresión lineal de 33 retos donde cada nivel entrega la contraseña del siguiente. La dificultad no es la explotación, sino la familiaridad con la línea de comandos, la lectura de permisos y la capacidad de automatizar tareas repetitivas.
+        </p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ Info</div>
+          Todos los niveles se resolvieron con herramientas nativas de Linux y sin consultar soluciones externas antes de 2 horas de intento por nivel. Las flags reales se reemplazan por <code>[REDACTED]</code>.
+        </div>
+
+        <div class="overflow-x-auto mt-6 rounded-xl border border-border">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th>Bloque</th>
+                <th>Niveles</th>
+                <th>Habilidades</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Fundamentos</td>
+                <td>0–11</td>
+                <td>ls, cat, find, grep, xargs, sort/uniq, strings, base64, tr</td>
+              </tr>
+              <tr>
+                <td>Automatización</td>
+                <td>12</td>
+                <td>Script Bash + 7z + control de flujo con <code>$?</code></td>
+              </tr>
+              <tr>
+                <td>Redes / SSH</td>
+                <td>13–18</td>
+                <td>scp, chmod 600, ssh -i, nc/ncat, SSL, nmap -sV</td>
+              </tr>
+              <tr>
+                <td>SUID / Cron</td>
+                <td>19–24</td>
+                <td>Binarios SUID, cron, reverse shell, fuerza bruta</td>
+              </tr>
+              <tr>
+                <td>Shell escape</td>
+                <td>25–26</td>
+                <td>more/vi → :shell, restricción de terminal</td>
+              </tr>
+              <tr>
+                <td>Git</td>
+                <td>27–31</td>
+                <td>clone, show, branches, tags, push -f</td>
+              </tr>
+              <tr>
+                <td>Bypass</td>
+                <td>32–33</td>
+                <td>$0 para invocar shell, lectura final</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 02 FUNDAMENTOS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">02 // Fundamentos (0–11)</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Lectura de archivos con nombres especiales, filtrado por patrones y extracción de flags con regex.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>comandos clave</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Archivo con nombre "-" (se interpreta como stdin)</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-path">./-</span>
+
+<span class="c-comment"># Archivo con espacios</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-str">"./--spaces in this filename--"</span>
+
+<span class="c-comment"># Archivo oculto</span>
+<span class="c-prompt">$</span> <span class="c-cmd">ls</span> <span class="c-flag">-la</span> <span class="c-path">inhere/</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-path">inhere/.hidden</span>
+
+<span class="c-comment"># Filtrar por tamaño y permisos</span>
+<span class="c-prompt">$</span> <span class="c-cmd">find</span> <span class="c-flag">.</span> <span class="c-flag">-type f</span> <span class="c-flag">-size</span> <span class="c-str">1033c</span> <span class="c-flag">! -executable</span> <span class="c-flag">|</span> <span class="c-cmd">xargs</span> <span class="c-cmd">cat</span>
+
+<span class="c-comment"># Buscar en todo el sistema silenciando errores</span>
+<span class="c-prompt">$</span> <span class="c-cmd">find</span> <span class="c-path">/</span> <span class="c-flag">-user</span> <span class="c-str">bandit7</span> <span class="c-flag">-group</span> <span class="c-str">bandit6</span> <span class="c-flag">-size</span> <span class="c-str">33c</span> <span class="c-str">2&gt;/dev/null</span> <span class="c-flag">|</span> <span class="c-cmd">xargs</span> <span class="c-cmd">cat</span>
+
+<span class="c-comment"># Extraer flag por patrón</span>
+<span class="c-prompt">$</span> <span class="c-cmd">grep</span> <span class="c-flag">-Eo</span> <span class="c-str">'\b[a-zA-Z0-9]{32}\b'</span> <span class="c-path">archivo</span></div>
+        </div>
+
+        <div class="evidence success"><span class="c-out">Flag extraída correctamente con grep -Eo</span>
+<span class="c-out">32 caracteres alfanuméricos → patrón consistente en todo el reto</span></div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">⚠ Cuidado con pipes frágiles</div>
+          En B0 usé <code>tail -n 2 | head -n 1 | awk '{print $NF}'</code>, pero depende del formato. En adelante preferí <code>grep -Eo</code> para extraer por patrón.
+        </div>
+      </section>
+
+      <!-- 03 AUTOMATIZACIÓN B12 -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">03 // Automatización: Bandit 12</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Archivo comprimido en múltiples capas (hex → gzip → bzip2 → tar → …). En lugar de hacerlo a mano, escribí un script en Bash con bucle y control de códigos de salida.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>descompresor.sh</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment">#!/usr/bin/env bash</span>
+<span class="c-cmd">fileName</span>=<span class="c-str">"xxdReverseData"</span>
+
+<span class="c-comment"># Si no existe el archivo inicial, se crea a partir del hex dump</span>
+<span class="c-keyword">if</span> [ ! <span class="c-cmd">$searchedFile</span> ]; <span class="c-keyword">then</span>
+    <span class="c-cmd">xxd</span> <span class="c-flag">-r</span> <span class="c-path">hexDump.txt</span> &gt; <span class="c-path">xxdReverseData</span>
+<span class="c-keyword">fi</span>
+
+<span class="c-comment"># Bucle de descompresión hasta que 7z falle</span>
+<span class="c-keyword">while</span> [[ <span class="c-cmd">$statusCode</span> <span class="c-flag">-eq</span> <span class="c-str">0</span> ]]; <span class="c-keyword">do</span>
+    <span class="c-cmd">newFileName</span>=$(<span class="c-cmd">7z</span> <span class="c-flag">l</span> <span class="c-cmd">$fileName</span> <span class="c-str">2&gt;/dev/null</span> <span class="c-flag">|</span> <span class="c-cmd">tail</span> <span class="c-flag">-n 3</span> <span class="c-flag">|</span> <span class="c-cmd">awk</span> <span class="c-str">'NR==1 {print $NF}'</span>)
+    <span class="c-cmd">7z</span> <span class="c-flag">x</span> <span class="c-cmd">$fileName</span> <span class="c-str">&amp;&gt;/dev/null</span>
+    <span class="c-cmd">statusCode</span>=$(<span class="c-cmd">echo</span> <span class="c-cmd">$?</span>)
+<span class="c-keyword">done</span>
+
+<span class="c-comment"># Extraer flag del archivo ASCII resultante</span>
+<span class="c-cmd">flagFile</span>=$(<span class="c-cmd">file</span> <span class="c-path">dat*</span> <span class="c-flag">|</span> <span class="c-cmd">grep</span> <span class="c-str">ASCII</span> <span class="c-flag">|</span> <span class="c-cmd">awk</span> <span class="c-str">-F:</span> <span class="c-str">'{print $1}'</span>)
+<span class="c-cmd">cat</span> <span class="c-cmd">$flagFile</span> <span class="c-flag">|</span> <span class="c-cmd">grep</span> <span class="c-flag">-Eo</span> <span class="c-str">'\b[a-zA-Z0-9]{32}\b'</span></div>
+        </div>
+
+        <div class="callout callout-note">
+          <div class="callout-title">📝 Lección</div>
+          El script funciona para este reto, pero para portafolio conviene citar variables (<code>"$fileName"</code>) y considerar <code>set -euo pipefail</code> para mayor robustez.
+        </div>
+      </section>
+
+      <!-- 04 REDES / SSH -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">04 // Redes, SSH y TLS (13–18)</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Gestión de claves privadas, conexiones SSH sin contraseña y comunicación con servicios locales por TCP y SSL.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>comandos clave</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Descargar clave privada y asegurar permisos</span>
+<span class="c-prompt">$</span> <span class="c-cmd">scp</span> <span class="c-flag">-P</span> <span class="c-str">2220</span> <span class="c-path">bandit13@host:sshkey.private</span> <span class="c-path">./</span>
+<span class="c-prompt">$</span> <span class="c-cmd">chmod</span> <span class="c-str">600</span> <span class="c-path">sshkey.private</span>
+<span class="c-prompt">$</span> <span class="c-cmd">ssh</span> <span class="c-flag">-i</span> <span class="c-path">sshkey.private</span> <span class="c-path">bandit14@host</span> <span class="c-flag">-p</span> <span class="c-str">2220</span>
+
+<span class="c-comment"># Servicios locales con nc / ncat y SSL</span>
+<span class="c-prompt">$</span> <span class="c-cmd">echo</span> <span class="c-str">"pass"</span> <span class="c-flag">|</span> <span class="c-cmd">nc</span> <span class="c-path">127.0.0.1</span> <span class="c-str">30000</span>
+<span class="c-prompt">$</span> <span class="c-cmd">nmap</span> <span class="c-flag">-p31000-32000</span> <span class="c-flag">-sV</span> <span class="c-path">127.0.0.1</span>
+<span class="c-prompt">$</span> <span class="c-cmd">echo</span> <span class="c-str">"pass"</span> <span class="c-flag">|</span> <span class="c-cmd">ncat</span> <span class="c-flag">--ssl</span> <span class="c-path">127.0.0.1</span> <span class="c-str">31790</span></div>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ Info</div>
+          En B13 y B16 se descargó clave privada. <code>chmod 600</code> es obligatorio para que SSH acepte la clave; si no, se niega por permisos laxos.
+        </div>
+      </section>
+
+      <!-- 05 SUID / CRON -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">05 // SUID y Cron (19–24)</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Ejecución de binarios con privilegios elevados y análisis de tareas programadas para escalar privilegios.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>escalada y cron</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Uso de binario SUID</span>
+<span class="c-prompt">$</span> <span class="c-cmd">./bandit20-do</span> <span class="c-cmd">whoami</span>
+<span class="c-prompt">$</span> <span class="c-cmd">./bandit20-do</span> <span class="c-cmd">find</span> <span class="c-path">/</span> <span class="c-flag">-user</span> <span class="c-str">bandit20</span> <span class="c-str">2&gt;/dev/null</span>
+
+<span class="c-comment"># Cron y scripts</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-path">/etc/cron.d/cronjob_bandit22</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-path">/usr/bin/cronjob_bandit22.sh</span>
+<span class="c-prompt">$</span> <span class="c-cmd">echo</span> <span class="c-str">"I am user bandit23"</span> <span class="c-flag">|</span> <span class="c-cmd">md5sum</span> <span class="c-flag">|</span> <span class="c-cmd">cut</span> <span class="c-flag">-d</span> <span class="c-str">' '</span> <span class="c-flag">-f</span> <span class="c-str">1</span>
+
+<span class="c-comment"># Fuerza bruta contra puerto 30002</span>
+<span class="c-prompt">$</span> <span class="c-keyword">for</span> i <span class="c-keyword">in</span> {<span class="c-str">0001..9999</span>}; <span class="c-keyword">do</span> <span class="c-cmd">echo</span> <span class="c-str">"pass $i"</span>; <span class="c-keyword">done</span> <span class="c-flag">|</span> <span class="c-cmd">ncat</span> <span class="c-path">127.0.0.1</span> <span class="c-str">30002</span></div>
+        </div>
+
+        <div class="evidence warning"><span class="c-out">Advertencia: 777 en directorio temporal es aceptable en laboratorio,</span>
+<span class="c-out">pero en producción usar permisos más restrictivos o chown al usuario del cron.</span></div>
+      </section>
+
+      <!-- 06 SHELL ESCAPE -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">06 // Escape de shell restringida (25–26)</h2>
+        <p class="text-textmuted text-sm mb-3">
+          En B25 se obtiene clave SSH para bandit26. Al entrar, la shell no es interactiva; aparece <code>more</code> paginando un texto. El truco es pausar y escapar a <code>vi</code> para lanzar una shell.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>escape vía more → vi → shell</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Al conectarse, ajustar tamaño de ventana para que more se pause</span>
+<span class="c-comment"># Luego presionar "v" para abrir vi</span>
+<span class="c-prompt">:</span><span class="c-cmd">set</span> <span class="c-cmd">shell</span>=<span class="c-path">/bin/bash</span>
+<span class="c-prompt">:</span><span class="c-cmd">shell</span>
+
+<span class="c-comment"># Desde la shell, leer la flag de bandit27</span>
+<span class="c-prompt">$</span> <span class="c-cmd">./bandit27-do</span> <span class="c-cmd">cat</span> <span class="c-path">/etc/bandit_pass/bandit27</span></div>
+        </div>
+
+        <div class="callout callout-critical">
+          <div class="callout-title">🔥 Escape</div>
+          Técnica clásica: <code>more</code>/<code>less</code> permiten abrir <code>vi</code>, y desde <code>vi</code> se ejecuta <code>:shell</code>. En B32 se usa <code>$0</code> para invocar shell directamente.
+        </div>
+      </section>
+
+      <!-- 07 GIT -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">07 // Git forense (27–31)</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Clonado de repositorios vía SSH y extracción de flags desde historial, ramas, tags y pushes.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>git</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">clone</span> <span class="c-path">ssh://bandit27-git@host:2220/home/bandit27-git/repo</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">show</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">branch</span> <span class="c-flag">-a</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">switch</span> <span class="c-flag">-c</span> <span class="c-str">dev</span> <span class="c-path">origin/dev</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">tag</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">show</span> <span class="c-str">secret</span>
+<span class="c-prompt">$</span> <span class="c-cmd">echo</span> <span class="c-str">"May I come in?"</span> &gt; <span class="c-path">key.txt</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">add</span> <span class="c-flag">-f</span> <span class="c-path">key.txt</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">commit</span> <span class="c-flag">-m</span> <span class="c-str">"add key.txt"</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git</span> <span class="c-cmd">push</span> <span class="c-path">origin master</span></div>
+        </div>
+      </section>
+
+      <!-- 08 CAPTURAS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">08 // Capturas destacadas</h2>
+        <p class="text-textmuted text-sm mb-3">
+          Evidencia visual de los niveles más representativos. Las capturas reales irían en <code>../img/writeups/bandit/</code>.
+        </p>
+
+        <div class="grid sm:grid-cols-2 gap-4 mt-4">
+          <div class="img-frame">
+            <img src="https://images.unsplash.com/photo-1629654297299-c8506221ca97?auto=format&fit=crop&w=800&q=80"
+                 alt="Script B12 en Vim"
+                 class="w-full h-44 object-cover zoom-img" />
+          </div>
+          <div class="img-frame">
+            <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80"
+                 alt="Escape B26"
+                 class="w-full h-44 object-cover zoom-img" />
+          </div>
+        </div>
+        <p class="img-caption">Fig 1. Script de descompresión B12 y escape de shell B26.</p>
+      </section>
+
+      <!-- 09 FLAGS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">09 // Flags</h2>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-3">
+          <div class="cmd-block m-0">
+            <div class="cmd-header"><span>bandit0 → bandit1</span><span class="tag green">obtenida</span></div>
+            <div class="cmd-body text-green-300">[REDACTED]</div>
+          </div>
+          <div class="cmd-block m-0">
+            <div class="cmd-header"><span>bandit32 → bandit33</span><span class="tag green">obtenida</span></div>
+            <div class="cmd-body text-green-300">[REDACTED]</div>
+          </div>
+        </div>
+
+        <div class="callout callout-warning mt-4">
+          <div class="callout-title">⚠ Ética</div>
+          Todas las flags reales fueron reemplazadas por <code>[REDACTED]</code>. No se publican credenciales reales.
+        </div>
+      </section>
+
+      <!-- 10 LECCIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">10 // Lecciones aprendidas</h2>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+          <li>Usar <code>grep -Eo</code> para extraer flags por patrón en lugar de cortar líneas con <code>tail/head/awk</code>.</li>
+          <li>Los nombres con espacios o guiones requieren comillas o <code>./</code> / <code>--</code>.</li>
+          <li><code>chmod 600</code> es obligatorio para claves SSH privadas.</li>
+          <li>Automatizar bucles repetitivos con Bash y <code>$?</code> ahorra tiempo real.</li>
+          <li>El escape de <code>more</code> → <code>vi</code> → <code>:shell</code> es una técnica canónica de shell restringida.</li>
+          <li>Git es una fuente de información forense: historial, ramas y tags pueden contener secretos.</li>
+        </ul>
+      </section>
+
+      <!-- 11 REFERENCIAS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">11 // Referencias</h2>
+        <ul class="text-textmuted text-sm space-y-1.5">
+          <li>— <a href="https://overthewire.org/wargames/bandit/" class="text-accent underline">OverTheWire Bandit</a></li>
+          <li>— Documentación de <code>grep</code>, <code>find</code>, <code>ncat</code>, <code>git</code>.</li>
+          <li>— Notas de campo propias en <code>bandit_commands.md</code>.</li>
+        </ul>
+      </section>
+
+    </article>
+
+    <!-- NAVEGACIÓN -->
+    <div class="mt-16 pt-6 border-t border-border/50 flex flex-wrap items-center justify-between gap-4">
+      <a href="../index.html#labs" class="text-xs font-mono text-textmuted hover:text-accent transition">← Volver al portafolio</a>
+      <a href="lab1-segmentacion.html" class="text-xs font-mono text-accent hover:text-textmain transition">Siguiente writeup: Lab 1 →</a>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-border/50 py-6 text-center text-xs text-textmuted font-mono">
+    <span class="text-accent">LoboShell</span> · Reconocer · Analizar · Explotar · Mitigar
+  </footer>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById('clock');
+      if (clock) clock.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      progress.style.width = (scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0) + '%';
+    });
+  </script>
+
+</body>
+</html>
