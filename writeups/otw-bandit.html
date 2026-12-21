@@ -291,7 +291,7 @@
 
         <div class="callout callout-info">
           <div class="callout-title">ℹ Info</div>
-          Todos los niveles se resolvieron con herramientas nativas de Linux y sin consultar soluciones externas antes de 2 horas de intento por nivel. Las flags reales se reemplazan por <code>[REDACTED]</code>.
+          Todos los niveles se resolvieron con herramientas nativas de Linux y sin consultar soluciones externas antes de 1 hora de intento por nivel. Las flags reales se reemplazan por <code>[REDACTED]</code>.
         </div>
 
         <div class="overflow-x-auto mt-6 rounded-xl border border-border">
@@ -307,7 +307,7 @@
               <tr>
                 <td>Fundamentos</td>
                 <td>0–11</td>
-                <td>ls, cat, find, grep, xargs, sort/uniq, strings, base64, tr</td>
+                <td>ls, cat, find, grep, xargs, sort/uniq, strings, base64, tr, awk</td>
               </tr>
               <tr>
                 <td>Automatización</td>
@@ -327,7 +327,7 @@
               <tr>
                 <td>Shell escape</td>
                 <td>25–26</td>
-                <td>more/vi → :shell, restricción de terminal</td>
+                <td>more/vi → :set shell=/bin/bash, :shell, restricción de terminal</td>
               </tr>
               <tr>
                 <td>Git</td>
@@ -361,6 +361,7 @@
 
 <span class="c-comment"># Archivo con espacios</span>
 <span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-str">"./--spaces in this filename--"</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-str">./--spaces\ in\ this\ filename--</span>
 
 <span class="c-comment"># Archivo oculto</span>
 <span class="c-prompt">$</span> <span class="c-cmd">ls</span> <span class="c-flag">-la</span> <span class="c-path">inhere/</span>
@@ -448,7 +449,7 @@
 
         <div class="callout callout-info">
           <div class="callout-title">ℹ Info</div>
-          En B13 y B16 se descargó clave privada. <code>chmod 600</code> es obligatorio para que SSH acepte la clave; si no, se niega por permisos laxos.
+          En B13 y B16 se descargó clave privada. <code>chmod 600</code> es obligatorio para que SSH acepte la clave; si no, se niega por permisos demasiado excesivos.
         </div>
       </section>
 
@@ -537,22 +538,17 @@
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">08 // Capturas destacadas</h2>
         <p class="text-textmuted text-sm mb-3">
-          Evidencia visual de los niveles más representativos. Las capturas reales irían en <code>../img/writeups/bandit/</code>.
+          Evidencia visual de los niveles más representativos.
         </p>
 
-        <div class="grid sm:grid-cols-2 gap-4 mt-4">
+        <div class="grid sm:grid-cols-1 gap-4 mt-4">
           <div class="img-frame">
-            <img src="https://images.unsplash.com/photo-1629654297299-c8506221ca97?auto=format&fit=crop&w=800&q=80"
+            <img src="/img/writeups/oth-bandit/b12_script.png"
                  alt="Script B12 en Vim"
                  class="w-full h-44 object-cover zoom-img" />
           </div>
-          <div class="img-frame">
-            <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80"
-                 alt="Escape B26"
-                 class="w-full h-44 object-cover zoom-img" />
-          </div>
         </div>
-        <p class="img-caption">Fig 1. Script de descompresión B12 y escape de shell B26.</p>
+        <p class="img-caption">Fig 1. Script de descompresión B12.</p>
       </section>
 
       <!-- 09 FLAGS -->
