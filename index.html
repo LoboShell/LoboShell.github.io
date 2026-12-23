@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+  <meta name="description" content="Portafolio de ciberseguridad de LoboShell: labs, writeups de HTB, OverTheWire y proyectos propios.">
+  <meta property="og:title" content="LoboShell · Ciberseguridad">
+  <meta property="og:description" content="Labs, writeups y proyectos de ciberseguridad.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://loboshell.github.io/">
+  <meta name="author" content="José Gerardo Salvador Pérez Sánchez">
+
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-transparente-loboshell-logo.png">
   <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -11,6 +18,20 @@
   <title>LoboShell · Ciberseguridad</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "José Gerardo Salvador Pérez Sánchez",
+    "alternateName": "LoboShell",
+    "url": "https://loboshell.github.io/",
+    "sameAs": [
+      "https://github.com/LoboShell"
+    ]
+  }
+  </script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -330,7 +351,7 @@
   <section class="max-w-6xl mx-auto px-4 py-10">
     <p class="font-mono text-accent text-xs mb-4">$ // screenshot --desktop</p>
     <div class="card rounded-2xl overflow-hidden">
-      <img src="/img/arch-final.png"
+      <img src="img/arch-final.png"
            alt="Arch Linux Desktop"
            class="w-full h-64 md:h-96 object-cover img-hover" />
     </div>
@@ -393,7 +414,7 @@
       <div class="flip-card">
         <div class="flip-inner">
           <div class="flip-front">
-            <img src="/img/writeups/portadas/htb-meow.png" alt="Cap" class="w-full h-40 object-cover img-hover" />
+            <img src="img/writeups/portadas/htb-meow.png" alt="Meow" class="w-full h-40 object-cover img-hover" />
             <div class="p-5 flex-1 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between mb-2">
@@ -409,10 +430,10 @@
             <p class="font-mono text-accent text-xs mb-2">$ // machine --details</p>
             <h3 class="text-textmain font-semibold text-sm mb-2">Meow</h3>
             <p class="text-textmuted text-xs leading-relaxed flex-1">
-              Meow es una máquina de Linux muy sencilla que guía a los jugadores en la configuración de sus máquinas de ataque, les ayuda a conectarse a HTB Labs a través de una VPN y les muestra la estrategia para completar los retos. La máquina se centra en técnicas de enumeración para principiantes y muestra cómo explotar un servicio Telnet vulnerable mediante credenciales predeterminadas..
+              Meow es una máquina de Linux muy sencilla que guía a los jugadores en la configuración de sus máquinas de ataque, les ayuda a conectarse a HTB Labs a través de una VPN y les muestra la estrategia para completar los retos. La máquina se centra en técnicas de enumeración para principiantes y muestra cómo explotar un servicio Telnet vulnerable mediante credenciales predeterminadas.
             </p>
             <p class="text-accent text-xs mt-3 mb-3">🎯 HTB · Very Easy · Linux</p>
-            <a href="/writeups/htb-meow.html" class="btn-writeup">Ver writeup</a>
+            <a href="writeups/htb-meow.html" class="btn-writeup">Ver writeup</a>
           </div>
         </div>
       </div>
