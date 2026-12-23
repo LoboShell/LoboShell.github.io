@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-transparente-loboshell-logo.png">
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+  <title>LoboShell | HTB: Meow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#0b0912',
+            mantle: '#120e1c',
+            panel: '#171225',
+            border: '#2e2344',
+            textmain: '#d7d0ea',
+            textmuted: '#9b8fb8',
+            accent: '#8a4fff',
+            accent2: '#6d28d9',
+            purpleDeep: '#4b2a8a',
+            redteam: '#d94a4a',
+            blueteam: '#4a6fd9',
+            green: '#7fbf8f',
+            yellow: '#d8c27a',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #0b0912; overflow-x: hidden; }
+
+    .aurora {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 55% 40% at 15% 10%, rgba(138,79,255,0.18), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 85% 15%, rgba(217,74,74,0.07), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(74,111,217,0.08), transparent 60%);
+      filter: blur(28px);
+      animation: auroraShift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-1.5%, 1.5%) scale(1.04); }
+      100% { transform: translate(1.5%, -1.5%) scale(1); }
+    }
+
+    #progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a);
+      z-index: 100;
+    }
+
+    .report-section {
+      border-top: 1px solid rgba(46, 35, 68, 0.8);
+      padding-top: 2.25rem;
+      margin-top: 2.25rem;
+    }
+    .report-section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    /* Justificado de párrafos de prosa (sin afectar listas ni bloques de código) */
+    p.text-justify, p.justify {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
+
+    /* Bloques de código con barra superior */
+    .cmd-block {
+      background: rgba(8, 6, 14, 0.94);
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      border-radius: .65rem;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .cmd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .45rem .85rem;
+      background: rgba(23, 18, 37, 0.92);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .cmd-body {
+      padding: .9rem 1rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      line-height: 1.6;
+      color: #d7d0ea;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Resaltado de sintaxis manual dentro de .cmd-body */
+    .c-cmd    { color: #c2a8ff; font-weight: 600; }
+    .c-flag   { color: #d94a4a; }
+    .c-str    { color: #7fbf8f; }
+    .c-comment{ color: #6f6590; font-style: italic; }
+    .c-path   { color: #4a6fd9; }
+    .c-prompt { color: #f38ba8; font-weight: 700; }
+    .c-out    { color: #9b8fb8; }
+
+    /* Bloques de evidencia */
+    .evidence {
+      background: rgba(17, 12, 28, 0.88);
+      border-left: 3px solid #4a6fd9;
+      padding: .85rem 1rem;
+      border-radius: 0 .5rem .5rem 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .78rem;
+      color: #b9c8f2;
+      white-space: pre-wrap;
+      margin: 1rem 0;
+    }
+    .evidence.success { border-left-color: #7fbf8f; color: #bfe3c8; background: rgba(20, 35, 24, 0.65); }
+    .evidence.warning { border-left-color: #d8c27a; color: #e6d9a6; background: rgba(35, 30, 18, 0.65); }
+    .evidence.danger  { border-left-color: #d94a4a; color: #f0b3b3; background: rgba(40, 18, 22, 0.65); }
+
+    /* Callouts semánticos */
+    .callout {
+      border-radius: .75rem;
+      padding: .9rem 1.1rem;
+      border: 1px solid;
+      border-left-width: 4px;
+      font-size: .85rem;
+      line-height: 1.55;
+      margin: 1.15rem 0;
+      background: rgba(18, 14, 28, 0.7);
+    }
+    .callout-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: .3rem;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .callout-info     { border-color: rgba(74,111,217,0.55);  color: #b9c8f2; }
+    .callout-info .callout-title     { color: #6aa8ff; }
+    .callout-warning  { border-color: rgba(216,194,122,0.55); color: #e6d9a6; }
+    .callout-warning .callout-title  { color: #f0d878; }
+    .callout-success  { border-color: rgba(127,191,143,0.55); color: #bfe3c8; }
+    .callout-success .callout-title  { color: #8fd6a0; }
+    .callout-danger   { border-color: rgba(217,74,74,0.55);   color: #f0b3b3; }
+    .callout-danger .callout-title   { color: #ff6b6b; }
+    .callout-critical {
+      border-color: rgba(255, 60, 100, 0.75);
+      color: #ffd0da;
+      background: rgba(45, 12, 24, 0.75);
+    }
+    .callout-critical .callout-title { color: #ff4d7d; }
+    .callout-note     { border-color: rgba(138,79,255,0.55);  color: #d7c8ff; }
+    .callout-note .callout-title     { color: #b59cff; }
+
+    /* Etiquetas */
+    .tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      padding: .12rem .5rem;
+      border-radius: .25rem;
+      border: 1px solid rgba(138,79,255,0.35);
+      background: rgba(46,35,68,0.7);
+      color: #c2a8ff;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .tag.red    { border-color: rgba(217,74,74,0.45); color: #ff8a8a; background: rgba(45,18,22,0.7); }
+    .tag.blue   { border-color: rgba(74,111,217,0.45); color: #8ab4ff; background: rgba(18,25,45,0.7); }
+    .tag.green  { border-color: rgba(127,191,143,0.45); color: #9fe0b0; background: rgba(18,35,24,0.7); }
+    .tag.yellow { border-color: rgba(216,194,122,0.45); color: #f0d878; background: rgba(38,32,16,0.7); }
+
+    p code, li code, td code {
+      background: rgba(46,35,68,0.6);
+      padding: .1rem .35rem;
+      border-radius: .25rem;
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .82em;
+    }
+
+    /* Marco de ventana tipo terminal para capturas */
+    .img-window {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      background: rgba(12, 9, 20, 0.9);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      margin: 1.25rem 0;
+    }
+    .img-window-bar {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .45rem .75rem;
+      background: rgba(23, 18, 37, 0.95);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; }
+    .dot.r { background: #d94a4a; }
+    .dot.y { background: #d8c27a; }
+    .dot.g { background: #7fbf8f; }
+
+    /* Imagen normal con marco sutil */
+    .img-frame {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      transition: border-color .25s ease, box-shadow .25s ease;
+      background: rgba(12, 9, 20, 0.8);
+    }
+    .img-frame:hover {
+      border-color: #8a4fff;
+      box-shadow: 0 0 22px rgba(138,79,255,0.22);
+    }
+    .img-caption {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      color: #9b8fb8;
+      margin-top: .45rem;
+      text-align: center;
+    }
+
+    /* Zoom hover */
+    .zoom-img { transition: transform .45s ease; }
+    .img-frame:hover .zoom-img { transform: scale(1.05); }
+
+    ::selection { background: #8a4fff; color: #0b0912; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #120e1c; }
+    ::-webkit-scrollbar-thumb { background: #2e2344; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a4fff; }
+  </style>
+</head>
+
+<body class="text-textmain font-sans">
+
+  <div id="progress"></div>
+  <div class="aurora"></div>
+
+  <!-- Barra superior -->
+  <header class="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-base/60 border-b border-border/50">
+    <div class="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between text-xs font-mono text-textmuted">
+      <a href="../index.html" class="flex items-center gap-2 group">
+        <img src="../img/favicon-transparente-loboshell-logo.png" alt="LoboShell"
+             class="h-6 w-auto object-contain transition group-hover:drop-shadow-[0_0_8px_rgba(138,79,255,0.8)]" />
+        <span class="text-accent font-semibold group-hover:text-textmain transition">LoboShell</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="../index.html#labs" class="hover:text-accent transition">← Labs</a>
+        <span class="text-border hidden sm:inline">|</span>
+        <div id="clock" class="text-textmain tracking-wider">00:00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-24 pb-24">
+
+    <!-- CABECERA DEL INFORME -->
+    <div class="mb-10">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="tag">HTB</span>
+        <span class="tag blue">Very Easy</span>
+        <span class="tag yellow">Linux</span>
+        <span class="tag green">Completada</span>
+      </div>
+
+      <p class="font-mono text-redteam text-xs mb-1">$ ./writeup --target Meow</p>
+      <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-textmain">HTB: Meow</h1>
+
+      <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-textmuted">
+        <span>Fecha: <span class="text-textmain">21/12/2026</span></span>
+        <span>Dificultad: <span class="text-textmain">Very Easy</span></span>
+        <span>Tiempo: <span class="text-textmain">4h 17m</span></span>
+        <span>IP: <span class="text-textmain">10.129.205.80</span></span>
+      </div>
+
+      <p class="mt-4 text-textmuted text-sm leading-relaxed text-justify">
+        Servicio Telnet expuesto en el puerto 23, sin autenticación, credenciales por defecto. Inicio de sesión directo como root -> Lectura de Flag. Sin escalada de privilegios. 
+      </p>
+    </div>
+
+    <!-- CUERPO DEL INFORME -->
+    <article class="space-y-2">
+
+      <!-- 01 RESUMEN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">01 // Resumen ejecutivo</h2>
+        <p class="text-textmuted text-sm leading-relaxed text-justify">
+          La máquina Meow de Hack The Box está pensada para ser un reto guiado y muy fácil de resolver como primera máquina vulnerada.
+
+          La dificultad inicial de esta máquina radica en la interpretación de cada una de las pistas que te va sugiriendo la plataforma. El único servicio expuesto hallado fue Telnet, la vulnerabilidad que se detectó radicó en el uso del superusuario root sin solicitud de contraseña, obteniendo con ello acceso completo al sistema sin necesidad de escalar privilegios.
+        </p>
+
+        <div class="callout callout-info text-justify">
+          <div class="callout-title">ℹ Info</div>
+          Para la resolución de esta máquina, se hizo uso de las herramientas: nmap, ncat, telnet. <br>
+          De igual manera se hizo investigación sobre usuarios predeterminados del servicio Telnet, y los tipos de usuarios en sistemas Linux.<br>
+          
+        </div>
+      </section>
+
+      <!-- 02 RECONOCIMIENTO -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">02 // Reconocimiento</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          La primera herramienta que utilizamos es "ping" para validar la comunicación y conexión entre nuestro equipo y la máquina vulnerable.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>ping</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Ping de comunicación con la máquina víctima</span><br><span class="c-prompt">$</span> <span class="c-cmd">ping</span> <span class="c-path">10.129.205.80</span> <span class="c-flag">-c 4</span>
+          </div>
+        </div>
+        
+        <div class="evidence"><span class="c-out">PING 10.129.205.80 (10.129.205.80) 56(84) bytes of data.
+64 bytes from 10.129.205.80: icmp_seq=1 ttl=63 time=177 ms
+64 bytes from 10.129.205.80: icmp_seq=2 ttl=63 time=93.5 ms
+64 bytes from 10.129.205.80: icmp_seq=3 ttl=63 time=97.8 ms
+64 bytes from 10.129.205.80: icmp_seq=4 ttl=63 time=99.3 ms
+</span></div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          De este primer escaneo, hay una deducción importante que debemos hacer, esta se encuentra en el TTL. <br>
+          
+          Time To Live (Tiempo de Vida), funciona como un contador de saltos, este TTL evita que los datos transmitidos queden circulando permanentemente en la red. Cada router resta el valor de 1 al TTL, si el paquete llega a 0, se descarta y se envía un mensaje ICMP de tiempo excedido. <br>
+
+          Es una deducción importante a tener en cuenta porque cada sistema operativo maneja un TTL diferente, siendo: <br>
+
+          <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+            <li>Linux/macOS -> 64 TTL</li>
+            <li>Windows -> 128 TTL</li>
+            <li>Equipos de red, como Cisco IOS -> 255 TTL</li>
+            <li>Sistemas personalizados -> Ajustan entre 1-255 TTL</li>
+          </ul>
+          <br>
+        </p>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          En nuestro ping vemos 63 y no 64, por el paquete restado entre la máquina víctima, el servidor VPN (openvpn) y nosotros, por lo cual hacemos la deducción de que la máquina víctima usa el sistema Linux.
+        </p>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Primer escaneo de reconocimiento con Nmap.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>nmap - tcp / scan</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-comment"># Hacemos enumeración de todos los puertos que puedan estar abiertos.</span><br><span class="c-comment"># -p-, para escanear por todos los puertos.</span><br><span class="c-comment"># --open, para filtrar solo los puertos que estén abiertos.</span><br><span class="c-comment"># -Pn, para marcar la máquina víctima como encendida y evitar la validación de nmap.</span><br><span class="c-comment"># -n, para evitar la resolución DNS.</span><br><span class="c-comment"># -v, para ver en la terminal en tiempo real lo que está sucediendo.</span><br><span class="c-comment"># -O, para habilitar la detección del sistema operativo.</span><br><span class="c-prompt">$</span> <span class="c-cmd">nmap</span> <span class="c-flag">-p- --open -Pn -n -v -O</span> <span class="c-path">10.129.205.80</span></div>
+        </div>
+        <div class="evidence"><span class="c-out">PORT      STATE   SERVICE</span>
+<span class="c-out">23/tcp    open    telnet</span>
+<span class="c-out">OS details: Linux 4.15 - 5.19, Mikrotik RouterOS 7.2 - 7.5 (Linux 5.6.3)</span></div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Telnet es un protocolo de red cliente-servidor que permite conectarse a otro equipo y controlarlo por línea de comandos en modo texto. <br><br>
+          
+          Puerto usado por defecto -> 23 -> TCP <br><br>
+
+          Segundo escaneo, revisando versiones.
+
+
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>nmap - tcp / scan</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">nmap</span> <span class="c-flag">-p</span><span class="c-str">23</span> <span class="c-flag">-Pn -n -v -sV</span> <span class="c-path">10.129.205.80</span></div>
+        </div>
+        <div class="evidence"><span class="c-out">PORT      STATE   SERVICE   VERSION</span>
+<span class="c-out">23/tcp    open    telnet    Linux telnetd</span>
+<span class="c-out">Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel</span></div>
+
+      </section>
+
+      <!-- 03 ENUMERACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">03 // Enumeración</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Análisis del servicio Telnet abierto.
+        </p>
+
+        <h3 class="text-textmain font-semibold text-sm mb-2">Acceso remoto — Puerto 23</h3>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Haciendo investigación sobre los tipos de usuarios predeterminados que existen en un sistema operativo Linux y los usuarios generados por defecto en telnet, concluimos y reducimos nuestra lista a 5 usuarios posibles antes de pasar a la fase de explotación. Siendo los usuarios los siguientes:
+
+          <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+            <li>root</li>
+            <li>telnetd</li>
+            <li>inetd</li>
+            <li>xinetd</li>
+            <li>nobody</li>
+          </ul>
+
+        </p>
+
+      </section>
+
+      <!-- 04 EXPLOTACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">04 // Explotación</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Hacemos uso de la herramienta "Telnet"
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>Acceso remoto — telnet</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">telnet [OPTION...] [HOST [PORT]]</span><br><span class="c-prompt">$</span> <span class="c-cmd">telnet</span> <span class="c-path">10.129.205.80</span> <span class="c-str">23</span></div>
+        </div>
+        <div class="evidence"><span class="c-out">Trying 10.129.205.80...
+Connected to 10.129.205.80.
+Escape character is '^]'.
+
+  █  █        ▐▌     ▄█▄ █          ▄▄▄▄
+  █▄▄█ ▀▀█ █▀▀ ▐▌▄▀    █  █▀█ █▀█    █▌▄█ ▄▀▀▄ ▀▄▀
+  █  █ █▄█ █▄▄ ▐█▀▄    █  █ █ █▄▄    █▌▄█ ▀▄▄▀ █▀█
+
+
+Meow login:
+</span></div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Hacemos uso del primer usuario investigado, el "superusuario" llamado "root".
+        </p>
+        <div class="evidence"><span class="c-out">Meow login: root
+Welcome to Ubuntu 20.04.2 LTS (GNU/Linux 5.4.0-77-generic x86_64)
+</span></div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          El usuario "root" no solicitó contraseña, el inicio de sesión fue automático. <br>
+
+          Hacemos uso del comando "ls" y notamos un archivo llamado "flag.txt", con comando "file" nos damos cuenta que es un archivo de texto.
+        </p>
+        
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>Acceso remoto — telnet</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">root@Meow:~#</span> <span class="c-cmd">file</span> <span class="c-path">flag.txt</span><br><span class="c-out">flag.txt: ASCII text</span></div>
+        </div>
+
+        
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Al usar el comando "ls -la" notamos que el archivo tiene un tamaño de 33 bytes, antes de leer el archivo "flag.txt", buscaremos si existe algún otro archivo con las mismas características.<br>
+        </p>
+        
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>Acceso remoto — telnet</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">root@Meow:~#</span> <span class="c-cmd">find /</span> <span class="c-flag">-size</span> <span class="c-str">33c</span> <span class="c-flag">-type</span> <span class="c-str">f</span> <span class="c-path">2>/dev/null</span> <span class="c-flag">|</span> <span class="c-cmd">grep</span> <span class="c-str">txt</span><br><span class="c-out">/root/flag.txt</span></div>
+        </div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Dado que no encontramos otro archivo con las mismas características, continuamos con la lectura del archivo "flag.txt" haciendo uso del comando "cat".<br>
+        </p>
+        
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>Acceso remoto — telnet</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">root@Meow:~#</span> <span class="c-cmd">cat</span> <span class="c-path">flag.txt</span><br><span class="c-out text-green-300">[REDACTED]</span></div>
+        </div>
+        
+      </section>
+
+      <!-- 05 POST-EXPLOTACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">05 // Post-explotación</h2>
+
+        <div class="callout callout-critical">
+          <div class="callout-title">🔥 Acceso root sin contraseña</div>
+          Acceso root directo vía Telnet sin contraseña. No fue necesaria la escalada de privilegios.
+        </div>
+
+      </section>
+
+      <!-- 06 RECOMENDACIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">06 // Recomendaciones</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          La única recomendación que puede hacerse para la máquina víctima es desinstalar el servicio de Telnet el cual es un servicio inseguro dado que la información viaja en texto plano siendo posible validarlo con la herramienta wireshark e instalar en su lugar el servicio de acceso remoto SSH.
+        </p>
+
+        <div class="callout callout-success">
+        <div class="callout-title">✅ Acceso remoto SSH</div>
+          Instalar el servicio SSH activando la opción que niega el inicio de sesión con el usuario root.
+        </div>
+
+      </section>
+
+      <!-- 07 FLAGS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">07 // Flags</h2>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-3">
+          <div class="cmd-block m-0">
+            <div class="cmd-header"><span>root.txt</span><span class="tag green">obtenida</span></div>
+            <div class="cmd-body text-green-300"><span>[REDACTED]</span></div>
+          </div>
+        </div>
+
+        <div class="callout callout-warning mt-4">
+          <div class="callout-title">⚠ Ética</div>
+          Las flags reales nunca se publican; se reemplazan por <code>[REDACTED]</code>.
+        </div>
+      </section>
+
+      <!-- 08 LECCIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">08 // Lecciones aprendidas</h2>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+          <li>TTL como indicador primario de OS</li>
+          <li>root remoto habilitado = fallo crítico</li>
+        </ul>
+      </section>
+
+      <!-- 09 REFERENCIAS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">09 // Referencias</h2>
+        <ul class="text-textmuted text-sm space-y-1.5">
+          <li>— <a href="https://app.hackthebox.com/machines">Hack The Box: Machines</a>.</li>
+          <li>— <a href="https://nmap.org/book/man.html">Referencia nmap.</a></li>
+          <li>— notas de campo personales meow.md</li>
+        </ul>
+      </section>
+
+    </article>
+
+    <!-- NAVEGACIÓN -->
+    <div class="mt-16 pt-6 border-t border-border/50 flex flex-wrap items-center justify-between gap-4">
+      <a href="../index.html#labs" class="text-xs font-mono text-textmuted hover:text-accent transition">← Volver al portafolio</a>
+      <a href="#" class="text-xs font-mono text-accent hover:text-textmain transition">Siguiente writeup: HTB: Fawn Proximamente →</a>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-border/50 py-6 text-center text-xs text-textmuted font-mono">
+    <span class="text-accent">LoboShell</span> · Reconocer · Analizar · Explotar · Mitigar
+  </footer>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById('clock');
+      if (clock) clock.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      progress.style.width = (scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0) + '%';
+    });
+  </script>
+
+</body>
+</html>

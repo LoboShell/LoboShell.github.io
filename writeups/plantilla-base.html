@@ -74,6 +74,13 @@
       margin-top: 0;
     }
 
+    /* Justificado de párrafos de prosa (sin afectar listas ni bloques de código) */
+    p.text-justify, p.justify {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
+
     /* Bloques de código con barra superior */
     .cmd-block {
       background: rgba(8, 6, 14, 0.94);
@@ -287,8 +294,8 @@
         <span>IP: <span class="text-textmain">10.10.11.XX</span></span>
       </div>
 
-      <p class="mt-4 text-textmuted text-sm leading-relaxed max-w-2xl">
-        Resumen ejecutivo breve (2–3 líneas): vector inicial, usuario comprometido y método de escalada a root/SYSTEM.
+      <p class="mt-4 text-textmuted text-sm leading-relaxed text-justify">
+        Servicio Telnet expuesto en el puerto 23, sin autenticación, credenciales por defecto. Inicio de sesión directo como root -> Lectura de Flag. Sin escalada de privilegios. 
       </p>
     </div>
 
@@ -298,7 +305,7 @@
       <!-- 01 RESUMEN -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">01 // Resumen ejecutivo</h2>
-        <p class="text-textmuted text-sm leading-relaxed">
+        <p class="text-textmuted text-sm leading-relaxed text-justify">
           Explicación de alto nivel del compromiso: qué servicios estaban expuestos, qué vulnerabilidad se aprovechó primero y cómo se encadenó con la escalada de privilegios.
         </p>
 
@@ -311,7 +318,7 @@
       <!-- 02 RECONOCIMIENTO -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">02 // Reconocimiento</h2>
-        <p class="text-textmuted text-sm mb-3">
+        <p class="text-textmuted text-sm mb-3 text-justify">
           Escaneo inicial de red y puertos. Documenta siempre la interfaz de VPN y la IP objetivo.
         </p>
 
@@ -335,7 +342,7 @@
       <!-- 03 ENUMERACIÓN -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">03 // Enumeración</h2>
-        <p class="text-textmuted text-sm mb-3">
+        <p class="text-textmuted text-sm mb-3 text-justify">
           Análisis de cada servicio abierto. Usa subsecciones o párrafos cortos según el vector.
         </p>
 
@@ -374,7 +381,7 @@
       <!-- 04 EXPLOTACIÓN -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">04 // Explotación inicial</h2>
-        <p class="text-textmuted text-sm mb-3">
+        <p class="text-textmuted text-sm mb-3 text-justify">
           Pasos exactos desde el hallazgo hasta la obtención de una shell o acceso válido.
         </p>
 
@@ -421,7 +428,7 @@
       <!-- 05 POST-EXPLOTACIÓN -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">05 // Post-explotación y movimiento</h2>
-        <p class="text-textmuted text-sm mb-3">
+        <p class="text-textmuted text-sm mb-3 text-justify">
           Estabilización de shell, enumeración local y obtención de credenciales o usuario adicional.
         </p>
 
@@ -458,7 +465,7 @@
       <!-- 06 ESCALADA -->
       <section class="report-section">
         <h2 class="font-mono text-accent text-sm mb-3">06 // Escalada de privilegios</h2>
-        <p class="text-textmuted text-sm mb-3">
+        <p class="text-textmuted text-sm mb-3 text-justify">
           Vector final para obtener root / SYSTEM.
         </p>
 
