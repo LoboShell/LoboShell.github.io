@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-transparente-loboshell-logo.png">
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+
+  <title>LoboShell | HTB: Fawn</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#0b0912',
+            mantle: '#120e1c',
+            panel: '#171225',
+            border: '#2e2344',
+            textmain: '#d7d0ea',
+            textmuted: '#9b8fb8',
+            accent: '#8a4fff',
+            accent2: '#6d28d9',
+            purpleDeep: '#4b2a8a',
+            redteam: '#d94a4a',
+            blueteam: '#4a6fd9',
+            green: '#7fbf8f',
+            yellow: '#d8c27a',
+          },
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #0b0912; overflow-x: hidden; }
+
+    .aurora {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 55% 40% at 15% 10%, rgba(138,79,255,0.18), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 85% 15%, rgba(217,74,74,0.07), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 95%, rgba(74,111,217,0.08), transparent 60%);
+      filter: blur(28px);
+      animation: auroraShift 22s ease-in-out infinite alternate;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-1.5%, 1.5%) scale(1.04); }
+      100% { transform: translate(1.5%, -1.5%) scale(1); }
+    }
+
+    #progress {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: linear-gradient(90deg, #8a4fff, #d94a4a);
+      z-index: 100;
+    }
+
+    .report-section {
+      border-top: 1px solid rgba(46, 35, 68, 0.8);
+      padding-top: 2.25rem;
+      margin-top: 2.25rem;
+    }
+    .report-section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    /* Justificado de párrafos de prosa (sin afectar listas ni bloques de código) */
+    p.text-justify, p.justify {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
+
+    /* Bloques de código con barra superior */
+    .cmd-block {
+      background: rgba(8, 6, 14, 0.94);
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      border-radius: .65rem;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .cmd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .45rem .85rem;
+      background: rgba(23, 18, 37, 0.92);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .cmd-body {
+      padding: .9rem 1rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .8rem;
+      line-height: 1.6;
+      color: #d7d0ea;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Resaltado de sintaxis manual dentro de .cmd-body */
+    .c-cmd    { color: #c2a8ff; font-weight: 600; }
+    .c-flag   { color: #d94a4a; }
+    .c-str    { color: #7fbf8f; }
+    .c-comment{ color: #6f6590; font-style: italic; }
+    .c-path   { color: #4a6fd9; }
+    .c-prompt { color: #f38ba8; font-weight: 700; }
+    .c-out    { color: #9b8fb8; }
+
+    /* Bloques de evidencia */
+    .evidence {
+      background: rgba(17, 12, 28, 0.88);
+      border-left: 3px solid #4a6fd9;
+      padding: .85rem 1rem;
+      border-radius: 0 .5rem .5rem 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .78rem;
+      color: #b9c8f2;
+      white-space: pre-wrap;
+      margin: 1rem 0;
+    }
+    .evidence.success { border-left-color: #7fbf8f; color: #bfe3c8; background: rgba(20, 35, 24, 0.65); }
+    .evidence.warning { border-left-color: #d8c27a; color: #e6d9a6; background: rgba(35, 30, 18, 0.65); }
+    .evidence.danger  { border-left-color: #d94a4a; color: #f0b3b3; background: rgba(40, 18, 22, 0.65); }
+
+    /* Callouts semánticos */
+    .callout {
+      border-radius: .75rem;
+      padding: .9rem 1.1rem;
+      border: 1px solid;
+      border-left-width: 4px;
+      font-size: .85rem;
+      line-height: 1.55;
+      margin: 1.15rem 0;
+      background: rgba(18, 14, 28, 0.7);
+    }
+    .callout-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: .3rem;
+      display: flex; align-items: center; gap: .4rem;
+    }
+    .callout-info     { border-color: rgba(74,111,217,0.55);  color: #b9c8f2; }
+    .callout-info .callout-title     { color: #6aa8ff; }
+    .callout-warning  { border-color: rgba(216,194,122,0.55); color: #e6d9a6; }
+    .callout-warning .callout-title  { color: #f0d878; }
+    .callout-success  { border-color: rgba(127,191,143,0.55); color: #bfe3c8; }
+    .callout-success .callout-title  { color: #8fd6a0; }
+    .callout-danger   { border-color: rgba(217,74,74,0.55);   color: #f0b3b3; }
+    .callout-danger .callout-title   { color: #ff6b6b; }
+    .callout-critical {
+      border-color: rgba(255, 60, 100, 0.75);
+      color: #ffd0da;
+      background: rgba(45, 12, 24, 0.75);
+    }
+    .callout-critical .callout-title { color: #ff4d7d; }
+    .callout-note     { border-color: rgba(138,79,255,0.55);  color: #d7c8ff; }
+    .callout-note .callout-title     { color: #b59cff; }
+
+    /* Etiquetas */
+    .tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      padding: .12rem .5rem;
+      border-radius: .25rem;
+      border: 1px solid rgba(138,79,255,0.35);
+      background: rgba(46,35,68,0.7);
+      color: #c2a8ff;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .tag.red    { border-color: rgba(217,74,74,0.45); color: #ff8a8a; background: rgba(45,18,22,0.7); }
+    .tag.blue   { border-color: rgba(74,111,217,0.45); color: #8ab4ff; background: rgba(18,25,45,0.7); }
+    .tag.green  { border-color: rgba(127,191,143,0.45); color: #9fe0b0; background: rgba(18,35,24,0.7); }
+    .tag.yellow { border-color: rgba(216,194,122,0.45); color: #f0d878; background: rgba(38,32,16,0.7); }
+
+    p code, li code, td code {
+      background: rgba(46,35,68,0.6);
+      padding: .1rem .35rem;
+      border-radius: .25rem;
+      color: #c2a8ff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: .82em;
+    }
+
+    /* Marco de ventana tipo terminal para capturas */
+    .img-window {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      background: rgba(12, 9, 20, 0.9);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      margin: 1.25rem 0;
+    }
+    .img-window-bar {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .45rem .75rem;
+      background: rgba(23, 18, 37, 0.95);
+      border-bottom: 1px solid rgba(46, 35, 68, 0.8);
+      font-family: "JetBrains Mono", monospace;
+      font-size: .68rem;
+      color: #9b8fb8;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; }
+    .dot.r { background: #d94a4a; }
+    .dot.y { background: #d8c27a; }
+    .dot.g { background: #7fbf8f; }
+
+    /* Imagen normal con marco sutil */
+    .img-frame {
+      border-radius: .85rem;
+      overflow: hidden;
+      border: 1px solid rgba(46, 35, 68, 0.95);
+      transition: border-color .25s ease, box-shadow .25s ease;
+      background: rgba(12, 9, 20, 0.8);
+    }
+    .img-frame:hover {
+      border-color: #8a4fff;
+      box-shadow: 0 0 22px rgba(138,79,255,0.22);
+    }
+    .img-caption {
+      font-family: "JetBrains Mono", monospace;
+      font-size: .7rem;
+      color: #9b8fb8;
+      margin-top: .45rem;
+      text-align: center;
+    }
+
+    /* Zoom hover */
+    .zoom-img { transition: transform .45s ease; }
+    .img-frame:hover .zoom-img { transform: scale(1.05); }
+
+    ::selection { background: #8a4fff; color: #0b0912; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #120e1c; }
+    ::-webkit-scrollbar-thumb { background: #2e2344; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8a4fff; }
+  </style>
+</head>
+
+<body class="text-textmain font-sans">
+
+  <div id="progress"></div>
+  <div class="aurora"></div>
+
+  <!-- Barra superior -->
+  <header class="fixed top-0 left-0 w-full z-50 backdrop-blur-md bg-base/60 border-b border-border/50">
+    <div class="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between text-xs font-mono text-textmuted">
+      <a href="../index.html" class="flex items-center gap-2 group">
+        <img src="../img/favicon-transparente-loboshell-logo.png" alt="LoboShell"
+             class="h-6 w-auto object-contain transition group-hover:drop-shadow-[0_0_8px_rgba(138,79,255,0.8)]" />
+        <span class="text-accent font-semibold group-hover:text-textmain transition">LoboShell</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="../index.html#labs" class="hover:text-accent transition">← Labs</a>
+        <span class="text-border hidden sm:inline">|</span>
+        <div id="clock" class="text-textmain tracking-wider">00:00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-24 pb-24">
+
+    <!-- CABECERA DEL INFORME -->
+    <div class="mb-10">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="tag">HTB</span>
+        <span class="tag blue">Very Easy</span>
+        <span class="tag yellow">Linux</span>
+        <span class="tag green">Completada</span>
+      </div>
+
+      <p class="font-mono text-redteam text-xs mb-1">$ ./writeup --target Fawn</p>
+      <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-textmain">HTB: Fawn</h1>
+
+      <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-xs font-mono text-textmuted">
+        <span>Fecha: <span class="text-textmain">23/12/2026</span></span>
+        <span>Dificultad: <span class="text-textmain">Very Easy</span></span>
+        <span>Tiempo: <span class="text-textmain">0h 38m</span></span>
+        <span>IP: <span class="text-textmain">10.129.210.215</span></span>
+      </div>
+
+      <p class="mt-4 text-textmuted text-sm leading-relaxed text-justify">
+        Servicio FTP en el puerto 21, permite inicio de sesión con el usuario Anonymous -> Lectura de Flag. Sin escalada de privilegios. 
+      </p>
+    </div>
+
+    <!-- CUERPO DEL INFORME -->
+    <article class="space-y-2">
+
+      <!-- 01 RESUMEN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">01 // Resumen ejecutivo</h2>
+        <p class="text-textmuted text-sm leading-relaxed text-justify">
+          La máquina Fawn de Hack The Box presenta el servicio FTP con la versión VSFTPD 3.0.3 el cual permite que cualquier persona se conecte al servidor haciendo uso de un usuario predeterminado "anonymous" y sin necesidad de introducir contraseña. Por lo cual conllevó al acceso completo al servidor sin necesidad de escalada de privilegios. Acceso completo al servidor FTP, lo cual constituye una falla crítica.
+        </p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ Info</div>
+          La máquina Fawn de Hack The Box pertenece al camino de Start Point, es una máquina introductoria importante ya que nos enseña las bases de uso y conexión del servicio ftp y credenciales por defecto.
+        </div>
+      </section>
+
+      <!-- 02 RECONOCIMIENTO -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">02 // Reconocimiento</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Escaneo inicial de red y puertos. <br><br>
+          Como primer paso en cualquier pentesting, validamos la conexión entre nuestro equipo y la máquina víctima.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>ping</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">ping</span> <span class="c-str">10.129.210.215</span> <span class="c-flag">-c 4</span></div>
+        </div>
+
+        <div class="evidence"><span class="c-out">PING 10.129.210.215 (10.129.210.215) 56(84) bytes of data.
+64 bytes from 10.129.210.215: icmp_seq=1 ttl=63 time=969 ms
+64 bytes from 10.129.210.215: icmp_seq=2 ttl=63 time=115 ms
+64 bytes from 10.129.210.215: icmp_seq=3 ttl=63 time=520 ms
+64 bytes from 10.129.210.215: icmp_seq=4 ttl=63 time=386 ms</span></div>
+
+          <p class="text-textmuted text-sm mb-3 text-justify">
+          Una vez validada la conexión entre nuestra máquina y la máquina víctima. <br><br>
+          Hacemos uso de la herramienta nmap para ver puertos abiertos, las versiones y el sistema operativo sobre el que está la montado máquina víctima. Anteponemos el comando sudo para correr el escaneo con permiso de superusuario ya que la flag -O no nos permitirá correr el escaneo sin ese permiso.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>nmap - tcp / scan</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">sudo nmap</span> <span class="c-flag">-p- --open -Pn -n -v -O </span> <span class="c-str">10.129.210.215</span> </div>
+        </div>
+
+        <div class="evidence"><span class="c-out">PORT   STATE SERVICE
+21/tcp open  ftp
+
+Running: Linux 4.X|5.X, MikroTik RouterOS 7.X
+OS CPE: cpe:/o:linux:linux_kernel:4 cpe:/o:linux:linux_kernel:5 cpe:/o:mikrotik:routeros:7 cpe:/o:linux:linux_kernel:5.6.3
+OS details: Linux 4.15 - 5.19, MikroTik RouterOS 7.2 - 7.5 (Linux 5.6.3)
+Service Info: OS: <span class="c-path">Unix</span></span></div>
+
+          <p class="text-textmuted text-sm mb-3 text-justify">
+          Con la respuesta del escaneo previo validamos lo que ping ya nos había contado, es un sistema Linux (Unix). <br><br>
+          De igual manera notamos que solo tenemos un puerto abierto y está haciendo uso del servicio ftp, a continuación haremos un escaneo de versiones con nmap para ver cuál versión de ftp está montado en el servidor.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>nmap - tcp / scan</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">nmap</span> <span class="c-flag">-p21 -Pn -n -v -sV </span> <span class="c-str">10.129.210.215</span> </div>
+        </div>
+
+        <div class="evidence"><span class="c-out">PORT   STATE SERVICE VERSION
+21/tcp open  ftp     <span class="c-path">vsftpd 3.0.3</span></span></div>
+
+          <p class="text-textmuted text-sm mb-3 text-justify">
+          Viendo el resultado del escaneo con nmap notamos que la versión del servicio ftp es vsftpd 3.0.3
+        </p>
+
+      </section>
+
+      <!-- 03 ENUMERACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">03 // Enumeración</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Análisis del servicio FTP abierto.
+        </p>
+
+        <h3 class="text-textmain font-semibold text-sm mb-2">Transferencia de archivos — Puerto 21</h3>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          En esta parte del pentesting haremos un escaneo con nmap haciendo uso de la flag -sC la cual inyecta scripts en base al servicio encontrado y detectar posibles vulnerabilidades.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>nmap - tcp / scan</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">nmap</span> <span class="c-flag">-p21 -Pn -n -v -sC</span> <span class="c-str">10.129.210.215</span></div>
+        </div>
+
+        <div class="evidence"><span class="c-out">PORT   STATE SERVICE
+21/tcp open  ftp
+| ftp-syst:
+|   STAT:
+| FTP server status:
+|      Connected to ::ffff:10.10.14.33
+|      Logged in as ftp
+|      TYPE: ASCII
+|      No session bandwidth limit
+|      Session timeout in seconds is 300
+|      Control connection is plain text
+|      Data connections will be plain text
+|      At session startup, client count was 2
+|      vsFTPd 3.0.3 - secure, fast, stable
+|_End of status
+| ftp-anon: Anonymous FTP login allowed (FTP code 230)
+|_-rw-r--r--    1 0        0              32 Jun 04  2021 flag.txt</span></div>
+
+        <div class="callout callout-warning">
+          <div class="callout-title">⚠ Advertencia</div>
+          Inicio de sesión con usuario <code><span class="c-flag">Anonymous</span></code> detectado: Posible fuga de configuración interna.
+        </div>
+
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Del último escaneo vemos dos cosas importantes, notamos que al hacer uso de los scripts de nmap, el servidor vsftpd 3.0.3, nos reporta que ftp permite hacer inicio de sesión con el uso del usuario Anonymous además nos reporta un archivo de texto "flag.txt". <br><br>
+          Haremos uso de la herramienta ftp para conectarnos a la máquina víctima y validar que obtenemos acceso con el usuario anonymous y con la contraseña en blanco.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>ftp / connection</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">ftp</span> <span class="c-str">[OPTIONS] [HOST] [PORT]</span>
+<span class="c-prompt">$</span> <span class="c-cmd">ftp</span> <span class="c-str">10.129.210.215</span> <span class="c-flag">21</span></div>
+        </div>
+
+        <div class="evidence"><span class="c-out">Connected to 10.129.210.215.
+220 (vsFTPd 3.0.3)
+Name (10.129.210.215:loboshell): anonymous
+331 Please specify the password.
+Password:
+
+<span class="c-str"># En este punto notamos que ganamos acceso</span>
+230 Login successful.
+Remote system type is UNIX.
+Using binary mode to transfer files.
+
+<span class="c-str"># Validamos la ruta en la que nos encontramos</span> 
+ftp> pwd
+257 "/" is the current directory
+
+<span class="c-str"># Listamos por carpetas ocultas</span>
+ftp> ls -la
+200 PORT command successful. Consider using PASV.
+150 Here comes the directory listing.
+drwxr-xr-x    2 0        121          4096 Jun 04  2021 .
+drwxr-xr-x    2 0        121          4096 Jun 04  2021 ..
+-rw-r--r--    1 0        0              32 Jun 04  2021 flag.txt
+226 Directory send OK.
+
+<span class="c-str"># Dado que ftp no puede usar cat para ver el archivo, lo descargaremos en nuestra maquina haciendo uso del comando "get"</span>
+ftp> get flag.txt
+200 PORT command successful. Consider using PASV.
+150 Opening BINARY mode data connection for flag.txt (32 bytes).
+226 Transfer complete.
+32 bytes received in 0.0037 seconds (8.5032 kbytes/s)
+
+<span class="c-str"># Salimos de ftp con el comando bye</span>
+ftp> bye
+221 Goodbye.
+</span></div>
+
+      </section>
+
+      <!-- 04 EXPLOTACIÓN -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">04 // Explotación</h2>
+        <p class="text-textmuted text-sm mb-3 text-justify">
+          Dado que en esta máquina la explotación fue muy breve, en este apartado únicamente leemos el archivo "flag.txt" descargado previamente en nuestra carpeta local de descargas.
+        </p>
+
+        <div class="cmd-block">
+          <div class="cmd-header">
+            <span>lectura — flag</span>
+            <span>bash</span>
+          </div>
+          <div class="cmd-body"><span class="c-prompt">$</span> <span class="c-cmd">cat</span> <span class="c-path">flag.txt</span></div>
+        </div>
+
+        <div class="evidence success"><span class="c-out">[REDACTED]</span></div>
+
+      </section>
+
+      <!-- 05 RECOMENDACIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">05 // Recomendaciones</h2>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+          <li>Deshabilitar acceso anónimo en vsftpd.conf (anonymous_enable=NO).</li>
+          <li>Migrar de FTP a SFTP o FTPS (cifrado).</li>
+          <li>Restringir permisos del directorio FTP y monitorear accesos.</li>
+        </ul>
+      </section>
+
+      <!-- 06 FLAGS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">06 // Flags</h2>
+
+        <div class="grid sm:grid-cols-1 gap-3 mt-3">
+          <div class="cmd-block m-0">
+            <div class="cmd-header"><span>root.txt</span><span class="tag green">obtenida</span></div>
+            <div class="cmd-body text-green-300">[REDACTED]</div>
+          </div>
+        </div>
+
+        <div class="callout callout-warning mt-4">
+          <div class="callout-title">⚠ Ética</div>
+          Las flags reales nunca se publican; se reemplazan por <code>[REDACTED]</code>.
+        </div>
+      </section>
+
+      <!-- 07 LECCIONES -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">07 // Lecciones aprendidas</h2>
+        <ul class="list-disc list-inside text-textmuted text-sm space-y-1.5">
+          <li>Deshabilitar el inicio de sesión con el usuario Anonymous.</li>
+          <li>Cambiar el servidor ftp por sftp o ftps.</li>
+        </ul>
+      </section>
+
+      <!-- 08 REFERENCIAS -->
+      <section class="report-section">
+        <h2 class="font-mono text-accent text-sm mb-3">08 // Referencias</h2>
+        <ul class="text-textmuted text-sm space-y-1.5">
+          <li><a href="https://app.hackthebox.com/machines">— Hack The Box: Machines.</a></li>
+          <li>— notas de campo personales fawn.md</li>
+        </ul>
+      </section>
+
+    </article>
+
+    <!-- NAVEGACIÓN -->
+    <div class="mt-16 pt-6 border-t border-border/50 flex flex-wrap items-center justify-between gap-4">
+      <a href="../index.html#labs" class="text-xs font-mono text-textmuted hover:text-accent transition">← Volver al portafolio</a>
+      <a href="/writeups/htb-dancing.html" class="text-xs font-mono text-accent hover:text-textmain transition">Siguiente writeup: HTB: Dancing →</a>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-border/50 py-6 text-center text-xs text-textmuted font-mono">
+    <span class="text-accent">LoboShell</span> · Reconocer · Analizar · Explotar · Mitigar
+  </footer>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const clock = document.getElementById('clock');
+      if (clock) clock.textContent = now.toLocaleTimeString('es-MX', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      progress.style.width = (scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0) + '%';
+    });
+  </script>
+
+</body>
+</html>
